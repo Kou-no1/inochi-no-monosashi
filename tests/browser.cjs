@@ -10,6 +10,7 @@ const home=path.resolve(__dirname,'..');
 const storageKey='manabitane.inochi-monosashi.v1';
 const shots=process.env.SCREEN_DIR;
 const types={webp:'image/webp',js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',svg:'image/svg+xml'};
+let release='';
 const server=http.createServer((req,res)=>{
   let uri=new URL(req.url,'http://localhost').pathname;
   if(uri==='/inochi/')uri+='index.html';
@@ -18,7 +19,18 @@ const server=http.createServer((req,res)=>{
   const ext=path.extname(name).slice(1);
   if(!types[ext] || !fs.existsSync(path.join(home,name)))return res.writeHead(404).end();
   res.setHeader('Content-Type',types[ext]+'; charset=utf-8');
-  res.end(fs.readFileSync(path.join(home,name)));
+  const old=release==='6' && process.env.OLD_RELEASE_DIR;
+  let body=fs.readFileSync(path.join(old||home,name));
+  if(release){
+    res.setHeader('Cache-Control','no-store');
+    if(name==='index.html')body=body.toString().replace('<html ', '<html data-release="'+release+'" ');
+    if(release==='6' && !old && name==='assets/app.js')body="navigator.serviceWorker.register('./sw.js')";
+    if(name==='sw.js' && !old){
+      body=body.toString().replace('v0.1.0-7','v0.1.0-'+release);
+      if(release==='6')body=body.replace('await self.skipWaiting();','');
+    }
+  }
+  res.end(body);
 });
 const errors=[], delays=[];
 const sizes=[[320,640],[360,740],[390,844],[430,932],[768,1024],[1280,800]];
@@ -365,9 +377,11 @@ async function checkPaintings(p,scope,count){
     return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length+document.querySelectorAll(scope+" .painted svg").length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
       img.naturalHeight===1024 && img.alt.includes('想像図') && img.loading==='lazy');
   },{scope,count});
-  const labels=await p.locator(scope+' .aiCredit:visible').allTextContents();
-  assert.equal(labels.length,count);
-  for(const label of labels)assert.match(label,/^AIで作った(想像図|模式図)$/);
+  const credits=await p.locator(scope+' .painted').evaluateAll(frames=>frames.map(frame=>[
+    !!frame.querySelector('svg'),frame.nextElementSibling.textContent
+  ]));
+  assert.equal(credits.length,count);
+  for(const [svg,label] of credits)assert.equal(label,svg?'模式図':'AIで作った想像図');
 }
 async function checkFallback(browser,base){
   const p=await browser.newPage({serviceWorkers:'block'});
@@ -413,7 +427,9 @@ async function checkAtlas(browser,base){
   const close=()=>tap('#cardPanel .dismiss');
   const saved=()=>p.evaluate(k=>localStorage.getItem(k),storageKey);
   await p.goto(base);
-  await tap('#adults');await tap('#teacherBook');
+  await tap('#adults');
+  assert.match(await value(p,'#guide'),/図鑑の16週・20週[^。]*模式図/);
+  await tap('#teacherBook');
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});
     const fits=async id=>assert.ok(await p.locator(id).evaluate(el=>el.scrollWidth<=el.clientWidth+1),id+' '+width);
@@ -463,6 +479,8 @@ async function checkAtlas(browser,base){
     assert.ok(await p.locator('#cardPanel .specimenArt').isVisible());
     assert.doesNotMatch(await value(p,'#cardPanel'),/写真|準備中/);
     if(id==='face'||id==='stretch'){
+      assert.equal(await value(p,'#cardPanel .aiCredit'),'模式図');
+      assert.equal(await value(p,'[data-card="'+id+'"] .aiCredit'),'模式図');
       const attached=await p.locator('#cardPanel .painted svg').evaluate(svg=>{
         const child=svg.querySelector('.head-down');
         const cord=svg.querySelector('[id$="cordLine"]');
@@ -513,12 +531,77 @@ async function checkAtlas(browser,base){
   await p.close();
   console.log('Atlas save, restore, teacher, details, illustrations only, jumps and ruby baseline OK');
 }
+// Serve multiple releases on one origin. OLD_RELEASE_DIR can point to an
+// exported b48b3c0 tree. The small fallback also has no reload listener.
+async function checkUpdates(browser,base){
+  const context=await browser.newContext();
+  const tabs=[];
+  async function open(){
+    const p=await context.newPage();
+    observe(p);
+    const tab={p,loads:0};
+    tabs.push(tab);
+    p.on('framenavigated',frame=>{if(frame===p.mainFrame())tab.loads++});
+    await p.goto(base+'?stage=size');
+    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    return tab;
+  }
+  async function verify(version,expected){
+    for(const {p} of tabs){
+      await p.waitForFunction(v=>document.documentElement.dataset.release===v,version);
+      await p.waitForFunction(async()=>{
+        const reg=await navigator.serviceWorker.ready;
+        return reg.active?.state==='activated' && !reg.waiting && !reg.installing;
+      });
+      const keys=await p.evaluate(()=>caches.keys());
+      assert.deepEqual(keys,['manabitane-inochi-monosashi-v0.1.0-'+version]);
+      assert.equal(p.url(),base+'?stage=size');
+    }
+    // Allow any unintended second navigation to commit.
+    await new Promise(resolve=>setTimeout(resolve,750));
+    assert.deepEqual(tabs.map(t=>t.loads),expected);
+  }
+  async function update(version,expected){
+    release=version;
+    await tabs[0].p.evaluate(async()=>{
+      const reg=await navigator.serviceWorker.ready;
+      await reg.update();
+    }).catch(e=>{if(!e.message.includes('Execution context was destroyed'))throw e});
+    await verify(version,expected);
+  }
+  try{
+    release='6';
+    await open();
+    await verify('6',[1]);
+    await open();
+    await update('7',[2,2]);
+    await open();
+    await update('8',[3,3,2]);
+    console.log('v6 → v7 → simulated v8: one reload per tab per update, no waiting worker');
+  }finally{
+    release='';
+    await context.close();
+  }
+  const fresh=await browser.newContext();
+  try{
+    const p=await fresh.newPage();
+    let loads=0;
+    p.on('framenavigated',frame=>{if(frame===p.mainFrame())loads++});
+    await p.goto(base);
+    await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    await p.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
+    await new Promise(resolve=>setTimeout(resolve,750));
+    assert.equal(loads,1);
+    console.log('First visit and unchanged worker: zero reloads');
+  }finally{await fresh.close()}
+}
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkUpdates(browser,base);
     await checkMeters(browser,base);
     await checkAtlas(browser,base);
     await checkFallback(browser,base);

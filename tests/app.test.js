@@ -149,3 +149,12 @@ test('図鑑の想像図7点をWebPでそろえ、初回キャッシュから除
   }
   assert.doesNotMatch(read('sw.js').split('self.addEventListener')[0],/illust/);
 });
+
+test('図鑑の16週・20週の模式図を想像図と区別する',()=>{
+  for(const path of ['README.md','assets/guide.js']){
+    assert.match(read(path),/図鑑の16週・20週[^。]*模式図/);
+  }
+  for(const path of ['README.md','index.html',...filesIn('assets'),...filesIn('data')]){
+    assert.ok(!read(path).includes('AIで作った'+'模式図'),path);
+  }
+});
