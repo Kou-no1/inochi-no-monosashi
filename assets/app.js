@@ -253,7 +253,7 @@ function paint() {
     inspect?question():end?'大きさは 一人一人 ちがうよ。':'';
   current=[f.weekText,title,$('length').textContent,f.weightText,details,$('bridge').getAttribute('aria-label')].filter(Boolean).join('。');
   syncRail([f.weekText,title].filter(Boolean).join(' '));
-  speak(current);
+  if(!draggingDial)speak(current);
 }
 function remember(key) {
   if(presentation)return;
@@ -271,7 +271,7 @@ function change(when, save=true) {
   }
   if(week!==when) selected='';
   week=when;
-  $('controls').classList.toggle('hint',week===0);
+  $('controls').classList.toggle('hint',week===0 && !draggingDial);
   paint();
   $('openBook').hidden=false;
   if(save && !draggingDial)remember();
@@ -281,8 +281,8 @@ function begin(last=0){
   change(initial);
   $('dial').focus({preventScroll:true});
 }
-function move(to,reducedMode=reduced.matches){
-  const target=snapWeek(stops,week,to,reducedMode);
+function move(to,radius=0){
+  const target=snapWeek(stops,to,reduced.matches?Infinity:radius);
   if(target!==week || !started) change(target);
   else syncRail($('dial').getAttribute('aria-valuetext'));
 }
@@ -292,31 +292,57 @@ function step(dir){
 }
 function enableDial(){
   const dial=$('dial');
-  let active=null,held=false;
+  const rail=$('rail');
+  let active=null, frame=null;
   $('stops').innerHTML=stops.map(p=>`<i style="left:${100*p.week/endWeek()}%"></i>`).join('');
   $('next').onclick=()=>step(1);
   $('back').onclick=()=>step(-1);
-  function track(e) {
-    if(active!==e.pointerId || held) return;
-    const rect=$('rail').getBoundingClientRect();
-    const goal=Math.round((e.clientX-rect.x)/rect.width*endWeek()*4)/4;
-    if(e.type==='pointerdown' && Math.abs(e.clientX-rect.x-rect.width*week/endWeek())<13 && started) return;
-    const before=week;
-    move(goal);
-    if(week>before && stops.some(p=>p.week===week)) held=true;
-    if(reduced.matches && before!==week) held=true;
+  function target(x){
+    const {left,width}=rail.getBoundingClientRect();
+    const fraction=Math.max(0,Math.min(1,(x-left)/width));
+    return {goal:fraction*endWeek(),radius:Math.min(.75,8*endWeek()/width)};
+  }
+  function preview(){
+    frame=null;
+    const {goal}=target(active.x);
+    const next=snapWeek(stops,goal,reduced.matches?Infinity:0);
+    if(next!==week || !started)change(next,false);
+    // Keep the handle under the finger even between the drawing's quarter-week steps.
+    rail.style.setProperty('--pos',100*goal/endWeek()+'%');
   }
   dial.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary || e.button!==0) return;
-    e.preventDefault(); dial.focus({preventScroll:true});
-    active=e.pointerId; held=false; draggingDial=true;
-    dial.setPointerCapture(active);
-    track(e);
+    if(active || !e.isPrimary || e.button!==0)return;
+    e.preventDefault();
+    dial.focus({preventScroll:true});
+    dial.setPointerCapture(e.pointerId);
+    active={id:e.pointerId,x:e.clientX};
+    draggingDial=true;
+    $('controls').classList.remove('hint');
+    preview();
   });
-  dial.addEventListener('pointermove',track);
-  dial.addEventListener('lostpointercapture',()=>{active=null;held=false;draggingDial=false;if(started)remember();});
+  dial.addEventListener('pointermove',e=>{
+    if(active?.id!==e.pointerId)return;
+    active.x=e.clientX;
+    if(frame===null)frame=requestAnimationFrame(preview);
+  });
+  function finish(e){
+    if(active?.id!==e.pointerId)return;
+    if(frame!==null)cancelAnimationFrame(frame);
+    frame=null;
+    // A fast release can arrive before the next animation frame.
+    const {goal,radius}=target(e.type==='pointerup'?e.clientX:active.x);
+    active=null;
+    move(goal,radius);
+    draggingDial=false;
+    $('controls').classList.toggle('hint',week===0);
+    remember();
+    speak(current);
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    dial.addEventListener(type,finish);
+  }
   dial.addEventListener('input',()=>{
-    if(active===null)move(Math.round(dial.value/100*endWeek()*4)/4);
+    if(active===null)move(dial.value/100*endWeek());
     else dial.value=week/endWeek()*100;
   });
   dial.addEventListener('keydown',e=>{
