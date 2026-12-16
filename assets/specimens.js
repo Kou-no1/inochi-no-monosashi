@@ -50,7 +50,7 @@ export function cellArt() {
 }
 
 export function embryoArt() {
-  return `
+  return `<g class="head-down" transform="rotate(180 100 120)">
     <defs>
       ${skin('em')}
       <radialGradient id="em-glow">
@@ -87,12 +87,11 @@ export function embryoArt() {
         <circle cx="103" cy="114" r="10" fill="#ea4858" stroke="#ffdfb4" stroke-width="2.4"/>
         <circle cx="100" cy="111" r="3" fill="#fff2c8"/>
       </g>
-    </g>`;
+    </g></g>`;
 }
 
 export function fetusArt() {
-  // Umbilical attachment (86,158), mouth (58,96), near hip (148,201).
-  return `
+  return `<g class="head-down" transform="rotate(180 100 120)">
     <defs>${skin('ft')}</defs>
     <g stroke="#be7061" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
       <g fill="url(#ft-shade)">
@@ -149,7 +148,7 @@ export function fetusArt() {
           M82 225Q86 227 84 230M79 231Q82 232 82 234" fill="none" stroke="#cf806d" stroke-width="2"/>
         <path d="M82 184Q83 176 94 178" fill="none" stroke="#ffead1" stroke-width="4.5"/>
       </g>
-    </g>`;
+    </g></g>`;
 }
 
 export function babyArt() {

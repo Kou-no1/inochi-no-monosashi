@@ -1,9 +1,9 @@
 const PREFIX='manabitane-inochi-monosashi-';
-const CACHE=PREFIX+'v0.1.0-3';
+const CACHE=PREFIX+'v0.1.0-4';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./assets/mark.svg','./assets/style.css',
   './assets/art.js','./assets/app.js','./assets/state.js','./assets/time-scale.js',
-  './assets/scene.js','./assets/specimens.js','./assets/guide.js',
+  './assets/scene.js','./assets/atlas.js','./assets/specimens.js','./assets/guide.js',
   './assets/animal-art.js','./assets/animals.js','./data/animals.json',
   './data/growth.json','./data/compare.json'
 ];

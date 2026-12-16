@@ -2,10 +2,10 @@ import { cellArt, embryoArt, fetusArt, babyArt } from './specimens.js';
 import { spark } from './art.js';
 
 export const places = {
-  cord:     { x:217,y:237, name:'へそのお', detail:'養分が とどき、いらないものが もどる。' },
-  placenta: { x:159,y:133, name:'たいばん', detail:'母親との間で、養分などを やりとりする。' },
-  water:    { x:282,y:75,  name:'羊水', detail:'たい児が うかび、ゆれが やわらぐ。' },
-  uterus:   { x:386,y:289, name:'子宮', detail:'たい児が 育つところ。' }
+  cord: { x:329,y:126, name:'へそのお', detail:'養分などが通る道。', description:'たい児とたいばんをつなぎます。養分などが届き、いらなくなったものが母親に戻ります。' },
+  placenta: { x:394,y:178, name:'たいばん', detail:'養分などをやりとりするところ。', description:'子宮のかべにあります。母親から養分などを受けとり、いらなくなったものを母親に渡します。' },
+  water: { x:164,y:151, name:'羊水', detail:'たい児のまわりの液体。', description:'たい児は羊水にうかんでいます。外からの力をやわらげ、たい児を守ります。' },
+  uterus: { x:177,y:285, name:'子宮', detail:'たい児が育つところ。', description:'母親の体の中にあり、たい児はここで育ちます。中には羊水があります。' }
 };
 
 const mother = `<g id="mother">
@@ -35,7 +35,7 @@ const windowArt = `
    <circle cx="216" cy="134" r="6"/><circle cx="228" cy="120" r="3"/><circle cx="233" cy="87" r="5"/>
    <circle cx="307" cy="286" r="5"/><circle cx="317" cy="277" r="2.5"/><circle cx="370" cy="234" r="7"/><circle cx="379" cy="219" r="4"/>
  </g>
- <g id="placenta">
+ <g id="placenta" transform="translate(556 0) scale(-1 1)">
    <path d="M178 82C156 94 130 150 140 200Q147 230 164 235Q181 237 181 215Q197 206 188 190Q205 163 191 145Q201 120 185 111Q199 88 178 82Z" fill="url(#pl)" stroke="#ba5f64" stroke-width="2.4"/>
    <path d="M184 178Q148 157 175 111M168 127L168 112M166 146Q151 135 157 128M183 178Q158 178 162 206M162 197L176 189M172 166L183 138M164 174L151 166" fill="none" stroke="#ffc3a7" stroke-width="4" stroke-linecap="round"/>
  </g>`;
@@ -50,20 +50,26 @@ function arrows(d, kind, reduced) {
   return `<g class="flow" fill="${fill}" stroke="${stroke}" stroke-width="1.4">
     <path d="${d}" stroke="${reverse?'#726d86':'#d79437'}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
     ${particles}
-    <path class="direction" d="${reverse?'M241 231l-10 4 10 6':'M223 247l11 5-10 5'}"/>
+    <path class="direction" transform="translate(329 ${reverse?119:133}) rotate(${reverse?0:180})" d="M-7 -6L6 0 -7 6Z"/>
     </g>`;
 }
+
+// The source drawings rotate around (100,120). Use the same rotation for the navel.
+export function attachment(early,h) {
+  const [u,v]=early?[106,159]:[86,158];
+  return {x:248+(100-u)*h/240,y:177+(120-v)*h/240};
+}
 function cordArt(x,y,flow,reduced) {
-  // 同じへそのおの中を、丸い粒とひし形の粒が逆向きに進む。
-  const middle = `M180 176C203 181 166 237 232 244S${x-55} ${y} ${x} ${y}`;
-  const to = `M178 184C196 186 160 246 232 252S${x-53} ${y+7} ${x} ${y+7}`;
-  const back = `M${x} ${y-7}C${x-57} ${y-7} 293 242 232 236S209 176 182 168`;
+  // Two cubic segments meet at the lens. Reverse their controls for the return trip.
+  const forward=offset=>`M376 176C357 ${175+offset} 375 ${126+offset} 329 ${126+offset}C300 ${126+offset} 300 ${y+offset} ${x} ${y}`;
+  const back=`M${x} ${y}C300 ${y-7} 300 119 329 119C375 119 357 168 376 176`;
+  const middle=forward(0);
   return `<g fill="none" stroke-linecap="round">
-      <path d="${middle}" stroke="#c56e66" stroke-width="27"/>
-      <path d="${middle}" stroke="#ffbaa0" stroke-width="22"/>
-      <path d="${middle}" stroke="#ffe4c3" stroke-width="15"/>
+      <path id="cordLine" d="${middle}" stroke="#c56e66" stroke-width="23"/>
+      <path d="${middle}" stroke="#ffbaa0" stroke-width="19"/>
+      <path d="${middle}" stroke="#ffe4c3" stroke-width="13"/>
     </g>
-    ${flow ? arrows(to,'nutrient',reduced)+arrows(back,'return',reduced) : ''}`;
+    ${flow ? arrows(forward(7),'nutrient',reduced)+arrows(back,'return',reduced) : ''}`;
 }
 function figure(content, x, y, height, base=240) {
   return `<g transform="translate(${x} ${y}) scale(${height/base}) translate(-100 -120)">${content}</g>`;
@@ -118,27 +124,27 @@ export function sceneArt(f,week,stops,selected,found,reduced) {
   const late = stops.some(p=>p.id==='hair' && week>=p.week);
   const inspect = week>=first;
   const isEarly = week<limbs;
-  const cx=310, cy=170, s=h/240;
-  const x = cx+(isEarly?6:-14)*s, y=cy+(isEarly?39:38)*s;
+  const cx=248, cy=177, s=h/240;
+  const {x,y}=attachment(isEarly,h);
   const fetus = `<g id="specimen" class="${moving?'kicks':''} ${inspect?'beat':''} ${late?'hair':''}">
     ${figure(isEarly?embryoArt():fetusArt(),cx,cy,h)}
     </g>`;
   const flow = found.has('cord') || found.has('placenta');
-  const path = inspect ? cordArt(x,y,flow,reduced) : '';
-  const mark = inspect && !found.size ? `<g transform="translate(${cx-s*42-22} ${cy-s*24-12})">
-    <path d="M11 11l9 7-1-15" fill="#fff"/><circle r="18" fill="#fff" stroke="#e4a34a" stroke-width="2.2"/>
+  const path = cordArt(x,y,flow,reduced);
+  const mark = inspect && !found.size ? `<g transform="translate(${cx+s*49+26} ${cy+s*38+16})">
+    <path d="M-11 -11l-9 -7 1 15" fill="#fff"/><circle r="18" fill="#fff" stroke="#e4a34a" stroke-width="2.2"/>
     <text y="10" text-anchor="middle" font-size="27" font-weight="bold" fill="#9f5524">?</text></g>` : '';
   const focus = places[selected];
   const zoom = !focus ? '' : `
      <defs><clipPath id="glassClip"><circle cx="${focus.x}" cy="${focus.y}" r="36"/></clipPath></defs>
      <g clip-path="url(#glassClip)"><use href="#inside" transform="translate(${focus.x} ${focus.y}) scale(1.42) translate(${-focus.x} ${-focus.y})"/></g>
      <g stroke="#206e64" stroke-width="7" stroke-linecap="round">
-       <path d="M${focus.x+25} ${focus.y+25}l21 21" stroke-width="13"/><circle fill="none" cx="${focus.x}" cy="${focus.y}" r="37"/>
+       <path d="M${focus.x-25} ${focus.y+25}l-21 21" stroke-width="13"/><circle fill="none" cx="${focus.x}" cy="${focus.y}" r="37"/>
      </g>`;
-  return `${f.comparison ? '' : mother}
+  return `${f.compact || f.comparison ? '' : mother}
     <g id="inside" class="${selected==='water'?'walk':''}">
       <g class="shell">${windowArt}</g>${fetus}${path}${mark}
     </g>${zoom}
-    <text x="271" y="362" font-size="17" text-anchor="middle" fill="#547570">イメージ</text>
+    ${f.compact?'':'<text x="271" y="362" font-size="17" text-anchor="middle" fill="#547570">イメージ</text>'}
     ${rulerArt(f,cy+h/2)}`;
 }

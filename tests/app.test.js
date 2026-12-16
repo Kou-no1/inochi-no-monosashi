@@ -93,3 +93,35 @@ test('実データ全153位置のうち確認できた時期にだけ文字の�
     if(!approved.includes(w))assert.doesNotMatch(sceneArt(f,w,stops,'',new Set(),true),/\d+(mm|cm)<\/tspan>/);
   }
 });
+import { cardData } from '../assets/atlas.js';
+import { places } from '../assets/scene.js';
+
+test('成長8枚・つくり4枚の説明の上限と照合ページ',()=>{
+  assert.equal(growth.length,8);
+  growth.forEach((row,i)=>{
+    assert.ok(row.caption && [...row.caption].length<=40);
+    assert.ok(row.source.includes('p.'+[122,124,124,124,125,125,125,130][i]));
+  });
+  assert.equal(Object.keys(places).length,4);
+  for(const part of Object.values(places))assert.ok(part.description && [...part.description].length<=60);
+});
+test('図鑑に未照合の数値や体重の欠測を出さない',()=>{
+  for(const changes of [{source:''},{checked:false},{checked:'true'}]){
+    const rows=growth.map(row=>({...row,...changes}));
+    for(const row of rows)assert.deepEqual(cardData(rows,row),{when:'',values:'',caption:''});
+  }
+  assert.equal(cardData(stops,stops[4]).values,'約30cm');
+  assert.equal(cardData(stops,stops[7]).values,'約50cm　約3000g');
+});
+test('図鑑は重複せず復元でき、おわる操作でもカードと既存のピンを保つ',()=>{
+  let raw=JSON.stringify({v:1,week:0,cards:[],pins:[1],seenIntro:false});
+  const storage=()=>({getItem:()=>raw,setItem:(_,v)=>raw=v});
+  const a=openState(storage);
+  a.cards.add('egg').add('move').add('cord').add('move');a.save(24);
+  const b=openState(storage);
+  assert.equal(b.resume,24);
+  assert.deepEqual([...b.cards],['egg','move','cord']);
+  b.save(0,false);
+  assert.deepEqual(openState(storage).cards,a.cards);
+  assert.deepEqual(JSON.parse(raw).pins,[1]);
+});

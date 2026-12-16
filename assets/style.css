@@ -122,16 +122,14 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;position:relat
 .egg #scene{width:min(100%,53svh,548px)}
 .egg #notes{width:auto;gap:3px}
 .birth #event{color:#b4563c}
-#tiny-heart,#fetal-hair{display:none}
-.beat #tiny-heart,.hair #fetal-hair{display:block}
+[id$="tiny-heart"],[id$="fetal-hair"]{display:none}
+.beat [id$="tiny-heart"],.hair [id$="fetal-hair"]{display:block}
 .beat #tiny-heart{animation:beat 1.08s infinite}
 @keyframes beat{0%,28%,63%,100%{opacity:.45}15%,45%{opacity:1}}
 .kicks #fetal-leg{transform-origin:148px 201px;animation:kick 4s ease-in-out infinite}
 @keyframes kick{15%,65%{rotate:0deg}30%,48%{rotate:-9deg}41%{rotate:-2deg}}
-.walk .shell{animation:walk 1.4s ease-in-out infinite}
-.walk #specimen{animation:bob 2.8s ease-in-out infinite}
+.walk .shell>g:first-of-type{animation:walk 1.4s ease-in-out infinite}
 @keyframes walk{50%{translate:0 8px}}
-@keyframes bob{50%{translate:0 2px}}
 dialog{border:2px solid var(--edge);border-radius:26px;max-height:90svh;color:var(--ink);background:var(--paper);padding:0;max-width:94vw;overscroll-behavior:contain}
 dialog::backdrop{background:#233d386e;backdrop-filter:blur(5px)}
 body:has(dialog[open]){overflow:hidden}
@@ -330,3 +328,72 @@ body:has(dialog[open]){overflow:hidden}
 .choices button:hover,.topics button:hover:not([aria-pressed=true]),.finding:hover:not(.done){background:#e1f4eb}
 .insight{border-radius:16px;background:#fffcf3e6}
 @media(max-width:385px){.finding>svg{width:21px;height:21px}}
+
+/* Match the baseline of kana and ruby inside a single inline formatting context. */
+.topics button span{line-height:1.6;white-space:nowrap}
+.pairCard h3{line-height:1.9;min-height:1.9em}
+#openBook,#details{background:#fff1c7;border:1.5px solid #f2cd73;color:#784815;padding:0 14px}
+#details{font-size:15px;position:absolute;right:0;top:0;min-height:48px;padding:0 10px}
+#observation.found{position:relative;padding-right:86px;text-align:left;align-items:flex-start}
+#teacherBook{margin:16px auto;display:flex}
+#atlas{width:780px}
+#cardPanel{width:460px}
+#cardPanel .guideHead,#atlas .guideHead{padding:6px 12px 6px 20px}
+#atlas h2,#cardPanel h2{font-size:clamp(18px,5vw,24px);line-height:1.85}
+.dismiss{background:#e4f2e9}
+.shelves{padding:4px 14px 16px}
+.shelfHead{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin:10px 0}
+.count,.when,.stamp{color:#126354;background:#deeee0;border-radius:30px;padding:2px 10px;font-size:14px}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;gap:2px;padding:6px 2px;border:1.5px solid #edcf95;background:white;border-radius:18px;box-shadow:0 3px #f0e3c8;min-width:0}
+.tile .specimenArt{width:100%;height:92px}
+.specimenArt svg{width:100%;height:100%}
+.tileName{font-size:14px;line-height:1.8}
+.tile:hover:not(.locked){border-color:var(--jade);background:#f4fffa}
+.locked{background:#edf0e9;border-color:#dae1d6;box-shadow:none;align-items:center;justify-content:center;min-height:110px;color:#88998d;font-size:32px;isolation:isolate}
+.locked::before{content:"";position:absolute;border-radius:58% 42% 46% 54%;background:#dce4da;width:56px;height:62px;rotate:25deg;z-index:-1}
+.shelf:last-of-type .tile:not(.locked){background:#effbf8;border-color:#aedfd4;box-shadow:0 3px #d4e7dd}
+.summary{background:#ffefbd;margin-top:16px;padding:10px 14px;border-radius:16px;font-size:17px;line-height:1.9}
+#cardPanel article{padding:12px 16px 18px;text-align:center;display:grid;justify-items:center;gap:10px}
+#cardPanel .specimenArt{width:100%;height:min(32svh,290px)}
+#cardPanel .caption{font-size:17px;line-height:1.95;text-align:left;overflow-wrap:anywhere}
+.measurements{font-size:20px}
+.transport{display:grid;gap:6px;width:100%;font-size:14px;line-height:1.85}
+.transport p{border-radius:14px;padding:5px;text-wrap:balance}
+.toward{background:#ffedb7;color:#824609}
+.away{background:#e7ebff;color:#374e92}
+.source{color:var(--muted)}
+.photo,.pending{border:2px dashed #adcfc7;border-radius:15px;width:100%;line-height:1.9;padding:6px}
+.pending{background:#eef3ee}
+.jump{min-width:65%}
+@media(max-width:720px){
+  #openBook{padding:0 9px;font-size:14px;gap:3px}
+  .controlHead:has(#openBook:not([hidden])) #dialTitle svg,.controlHead:has(#openBook:not([hidden])) #animals [data-icon=right]{display:none}
+  #endActions{gap:6px}
+  #endActions button{font-size:16px;padding:0 12px}
+  #observation.found{padding-right:76px;font-size:14px}
+  #details{font-size:14px;padding:0 6px}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile .specimenArt{height:76px}
+  .tileName{font-size:clamp(12px,3.45vw,15px)}
+  .when{position:absolute;top:5px;left:5px;font-size:12px;padding:2px 6px}
+  .tile:has(.when) .specimenArt{transform:translateX(10px)}
+  .shelf:last-of-type{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .shelf:last-of-type .specimenArt{height:54px}
+  .shelf:last-of-type .locked{min-height:90px}
+  .shelves{padding:2px 10px 12px}
+  .shelfHead{font-size:15px;margin:6px 0}
+  .summary{font-size:15px;margin-top:10px;padding:6px 10px}
+  #atlas{max-height:97svh}
+}
+@media(max-width:375px){
+  .controlHead:has(#openBook:not([hidden])) [data-icon]{display:none}
+  .controlHead:has(#openBook:not([hidden])) #dialTitle{font-size:12px}
+  #endActions button{font-size:14px;padding:0 10px}
+}
+.legend span:last-child{color:#43589b}
+.transport strong,.transport span{display:block}
+.transport span{font-size:clamp(11px,3.45vw,16px);white-space:nowrap}
+.lens.done:not(:focus-visible){background:transparent;border:0;box-shadow:none}
+.lens.done svg{width:23px;height:23px;padding:3px;background:#157d73;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.specimenArt svg{overflow:hidden}
