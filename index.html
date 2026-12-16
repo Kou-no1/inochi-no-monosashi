@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fffcf3">
+  <title>いのちのものさし</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <div class="paper" aria-hidden="true"></div>
+  <div id="garden" aria-hidden="true"></div>
+  <div id="page">
+    <header>
+      <h1><img src="./assets/mark.svg" alt="" width="45" height="45">いのちのものさし</h1>
+      <nav aria-label="表示と音の設定">
+        <button id="adults" aria-label="先生・保護者"><span data-icon="book"></span><span>先生・保護者</span></button>
+        <button id="sound" aria-label="音と読み上げ" aria-pressed="false"><span data-icon="mute"></span><span>音</span></button>
+        <button id="ruby" aria-label="ふりがな" aria-pressed="true"><span data-icon="ruby"></span><span>ふりがな</span></button>
+      </nav>
+    </header>
+    <main>
+      <section id="start" hidden>
+        <h2 id="catch"></h2>
+        <button id="peek" aria-label="虫めがねで小さな点をのぞいてみる">
+          <span id="drawing"></span>
+          <span class="action"><span data-icon="search"></span><span id="cta">のぞいてみる</span><span data-icon="right"></span></span>
+        </button>
+        <button class="subtle" id="restart" hidden><span data-icon="reset"></span>はじめから</button>
+      </section>
+      <section id="play" hidden>
+        <div id="headline" aria-live="polite" aria-atomic="true">
+          <span id="week" hidden></span>
+          <h2 id="event"></h2>
+        </div>
+        <div id="work">
+          <div id="scene">
+            <svg id="world" viewBox="0 0 480 370" role="img"></svg>
+            <div id="lenses"></div>
+          </div>
+          <div id="notes">
+            <div id="measures" hidden>
+              <span id="length"></span>
+              <span id="compare"></span>
+              <div id="weight" hidden>
+                <span id="weightText"></span>
+                <div class="meter" aria-hidden="true"><div></div></div>
+              </div>
+            </div>
+            <aside id="discovery" hidden>
+              <div id="observation" aria-live="polite"></div>
+              <div id="findings" role="group" aria-label="虫めがねで調べる場所"></div>
+            </aside>
+            <div id="bridge" hidden></div>
+            <div id="endActions" hidden>
+              <button class="primary" id="again"><span data-icon="reset"></span>もう1回</button>
+              <button class="secondary" id="finish">おわる</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="animalMode" aria-labelledby="compareHeading" hidden></section>
+      <section id="controls" aria-label="時間を動かす" hidden>
+        <div class="controlHead"><div id="dialTitle"><span data-icon="clock"></span><span id="dialCaption">週のダイヤル</span></div><button id="animals" aria-label="動物とくらべる"><span data-icon="fish"></span><span>動物とくらべる</span><span data-icon="right"></span></button></div>
+        <div class="strip">
+          <button id="back" aria-label="前の場面へ"><span data-icon="left"></span></button>
+          <div class="timeline">
+            <div id="rail" aria-hidden="true">
+              <div class="ticks"></div>
+              <div class="track"><div id="colored"></div></div>
+              <span id="stops"></span>
+              <span id="handle"><i></i><i></i><i></i></span>
+            </div>
+            <input id="dial" aria-label="週のダイヤル" aria-valuetext="はじまり" type="range" min="0" max="100" step="any" value="0">
+            <div class="ends"><span>はじまり</span><span>たんじょう</span></div>
+          </div>
+          <button id="next" aria-label="次の場面へ"><span data-icon="right"></span></button>
+        </div>
+      </section>
+      <noscript>JavaScript を有効にして開いてください。</noscript>
+      <p id="error" role="alert" hidden>読みこめませんでした。通信をたしかめて、もう一度ひらいてね。</p>
+    </main>
+  </div>
+  <dialog id="understand" aria-labelledby="aha">
+    <span data-icon="shine"></span>
+    <h2 id="aha">わかった！</h2>
+    <p id="naming"></p>
+    <button class="primary" id="more">つづける <span data-icon="right"></span></button>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="guideHead"><h2 id="guideTitle">先生・保護者の方へ</h2><button id="closeGuide" aria-label="閉じる"><span data-icon="close"></span></button></div>
+    <div class="guideBody">
+      <p class="subject">小学5年 理科　動物の誕生「人のたんじょう」</p>
+      <button class="primary" id="present"><span data-icon="screen"></span>提示用の大きな画面で開く</button>
+      <section><h3>児童用の入口</h3>
+        <div class="routes"><a href="?stage=size" id="sizeLink">小さな点から</a><a href="?stage=uterus" id="uterusLink">子宮の中を調べる</a><a href="?stage=animals" id="animalsLink">動物とくらべる</a></div>
+        <p id="routesNote">リンクをコピーすると、場面を指定して始められます。</p>
+      </section>
+      <div id="guideContent"></div>
+      <section><h3>この端末での利用</h3><p id="offline"></p><p id="storageStatus"></p></section>
+    </div>
+  </dialog>
+  <div id="say" role="status" class="visually-hidden"></div>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

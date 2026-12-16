@@ -1,0 +1,297 @@
+// Optional: set CHROME_PATH for an existing Chromium installation.
+// SCREEN_DIR is outside the project. Captures are not tracked.
+const { chromium } = require('playwright');
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const http=require('node:http');
+const { pathToFileURL }=require('node:url');
+const home=path.resolve(__dirname,'..');
+const storageKey='manabitane.inochi-monosashi.v1';
+const shots=process.env.SCREEN_DIR;
+const types={js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',svg:'image/svg+xml'};
+const server=http.createServer((req,res)=>{
+  let uri=new URL(req.url,'http://localhost').pathname;
+  if(uri==='/inochi/')uri+='index.html';
+  if(!uri.startsWith('/inochi/'))return res.writeHead(404).end();
+  const name=uri.slice(8);
+  const ext=path.extname(name).slice(1);
+  if(!types[ext] || !fs.existsSync(path.join(home,name)))return res.writeHead(404).end();
+  res.setHeader('Content-Type',types[ext]+'; charset=utf-8');
+  res.end(fs.readFileSync(path.join(home,name)));
+});
+const errors=[], delays=[];
+const sizes=[[320,640],[360,740],[390,844],[430,932],[768,1024],[1280,800]];
+function observe(p){
+  p.setDefaultTimeout(4500);
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  p.on('pageerror',e=>errors.push(e.message));
+}
+async function layout(p,step,full=false){
+  const r=await p.evaluate(()=>{
+    const small=[...document.querySelectorAll('button,a,input')].filter(x=>x.offsetWidth&&
+      (x.offsetWidth<48||x.offsetHeight<48)).map(x=>x.id||x.innerText);
+    return {width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
+      screen:innerWidth,limit:innerHeight,small};
+  });
+  assert.deepEqual(r.small,[],step+' / '+r.screen);
+  assert.ok(r.width<=r.screen,step+JSON.stringify(r));
+  if(full)assert.ok(r.height<=r.limit+1,step+' '+JSON.stringify(r));
+}
+async function screenshot(p,label){
+  if(!shots || p.url().startsWith('file:') || ![390,768,1280].includes(p.viewportSize().width))return;
+  fs.mkdirSync(shots,{recursive:true});
+  await p.screenshot({path:path.join(shots,label+'-'+p.viewportSize().width+'.png'),fullPage:true,animations:'disabled'});
+}
+const value=(p,selector)=>p.locator(selector).textContent();
+const hidden=(p,selector)=>p.locator(selector).isHidden();
+async function checkView(browser,base,width,height){
+  const p=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+  observe(p);
+  await p.goto(base);
+  const click=selector=>p.locator(selector).tap();
+  await p.locator('#peek').waitFor();
+  await layout(p,'start',true);
+  assert.equal(await p.locator('#catch').getAttribute('aria-label'),'はじまりは、約0.14mm。');
+  await screenshot(p,'01-start');
+  assert.ok(await hidden(p,'#play'));
+  assert.equal(await p.locator('nav button:visible').count(),3);
+  await click('#peek');
+  assert.match(await value(p,'#event'),/受精卵/);
+  assert.equal(await value(p,'#length'),'大きさ 約0.14mm');
+  await layout(p,'egg',width>=390);
+  await screenshot(p,'02-egg');
+  const rows=[[4,.4,.01],[8,3,1],[16,22,140],[20,30,null],[24,35,800],[36,45,2700],[38,50,3000]];
+  for (const [w,h,g] of rows){
+    await click('#next');
+    assert.equal(await value(p,'#week'),'約'+w+'週');
+    assert.equal(await value(p,'#length'),h===null?'':(w>=16?'体をのばすと 約':'大きさ 約')+h+'cm');
+    assert.equal(await value(p,'#weightText'),g===null?'':'重さ 約'+g+'g');
+    await layout(p,'step'+w,width>=390);
+    if(h!==null){
+      const ruler=await p.evaluate(()=>{
+        const marks=[...document.querySelectorAll('#ruler line')];
+        const positions=marks.map(m=>m.getBoundingClientRect().top);
+        const span=document.querySelector('#ruler path').getBoundingClientRect().height;
+        return {gaps:positions.slice(1).map((y,i)=>positions[i]-y),span,
+          label:document.querySelector('#ruler tspan').textContent};
+      });
+      assert.match(ruler.label,/^[0-9.]+(mm|cm)$/);
+      const mm=parseFloat(ruler.label)*(ruler.label.endsWith('cm')?10:1);
+      assert.ok(ruler.gaps.length);
+      for(const gap of ruler.gaps){
+        assert.ok(gap>=8, width+'px / week '+w+' gap '+gap);
+        assert.ok(Math.abs(gap/ruler.span*h*10-mm)<.001, JSON.stringify(ruler));
+      }
+    }
+    if(w===4)await screenshot(p,'03-heart');
+    if(w===24){
+      await screenshot(p,'04-window');
+      if(width===390) {
+        await click('.lens[data-key="cord"]');
+        assert.equal(await p.locator('.particle').count(),8);
+        assert.match(await value(p,'#observation'),/へそのお/);
+        await screenshot(p,'05-flow');
+        await click('.finding[data-key="placenta"]');
+        await click('.lens[data-key="water"]');
+        assert.ok(await p.locator('#understand').isVisible());
+        await screenshot(p,'06-naming');
+        await click('#more');
+        await click('.lens[data-key="uterus"]');
+        assert.equal(await p.locator('.finding.done').count(),4);
+        await layout(p,'4 discoveries',true);
+      }
+    }
+  }
+  assert.equal(await p.locator('#observation').getAttribute('aria-label'),'大きさは 一人一人 ちがうよ');
+  assert.equal(await p.locator('#bridge').getAttribute('aria-label'),
+    'ものさしで 約50cmを はかってみよう。水を入れたボトルで 約3000gを 持ってみよう');
+  await screenshot(p,'07-birth');
+  await click('#animals');
+  await layout(p,'compare',width>=390);
+  assert.ok(await hidden(p,'#animalSide .pace'));
+  assert.doesNotMatch(await value(p,'#animalSide'),/[0-9０-９]+(日|週)/);
+  await p.locator('#humanSide input').press('Home');
+  await p.locator('#humanSide input').press('ArrowRight');
+  await p.locator('#animalSide input').press('ArrowRight');
+  await p.locator('#animalSide input').blur();
+  assert.match(await value(p,'#animalSide .phaseLabel'),/目が/);
+  assert.match(await p.locator('#humanSide .phaseLabel').getAttribute('aria-label'),/約4週/);
+  await screenshot(p,'08-medaka');
+  await p.locator('#animalSide input').press('End');
+  assert.match(await value(p,'#animalSide .phaseLabel'),/かえる/);
+  for(const animal of ['medaka','mouse','beluga','orangutan']){
+    await click('[data-id="'+animal+'"]');
+    for(const topic of ['place','food','navel']){
+      await click('[data-topic="'+topic+'"]');
+      await layout(p,animal+topic,width>=390);
+      assert.ok((await value(p,'.insight')).length>4);
+      if(animal==='beluga'&&topic==='navel')await screenshot(p,'09-beluga');
+    }
+  }
+  await click('#returnPlay');
+  assert.match(await value(p,'#week'),/38/);
+  await click('#again'); await click('#next');
+  await p.reload();await p.locator('#peek').waitFor();
+  assert.match(await value(p,'#cta'),/つづきから/);
+  await click('#peek');
+  assert.match(await value(p,'#week'),/4/);
+  assert.equal(await p.locator('#inside').count(),1);
+  await click('.lens[data-key="cord"]');
+  assert.equal(await p.locator('#inside .flow').count(),2);
+  assert.equal(await p.locator('[id="water"]').count(),1);
+  await click('#adults');
+  assert.match(await value(p,'#guide'),/45分/);
+  assert.match(await value(p,'#guide'),/500 mLのペットボトルを約6本/);
+  await layout(p,'guide');
+  await screenshot(p,'10-guide');
+  await click('#present'); await click('#peek'); await click('#next');
+  await layout(p,'project',width===1280);
+  await click('#adults');await click('#closeGuide');
+  console.log(width+' × '+height+' / 8 stages, discovery view, 4 animals × 3 topics, resume, teacher OK');
+  await p.close();
+}
+async function checkFlow(browser,base){
+  const p=await browser.newPage({viewport:{width:1280,height:800}});
+  observe(p);
+  await p.goto(base);
+  await p.locator('#peek').waitFor();
+  await p.evaluate(()=>navigator.serviceWorker.ready);
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  const b=await p.locator('#introArt').boundingBox();
+  await p.mouse.move(b.x+b.width*.72,b.y+b.height*.42);
+  await p.mouse.down();
+  await p.mouse.move(b.x+b.width*.5,b.y+b.height*.5,{steps:10});
+  assert.ok(await p.locator('#play').isVisible());
+  await p.mouse.up();
+  const rail=await p.locator('#rail').boundingBox();
+  await p.mouse.move(rail.x,rail.y+31);await p.mouse.down();
+  await p.mouse.move(rail.x+rail.width*.94,rail.y+32,{steps:9});
+  assert.equal(await value(p,'#week'),'約4週');
+  await p.mouse.up();
+  await p.locator('#dial').press('ArrowRight');
+  assert.ok(await hidden(p,'#week'));
+  assert.equal(await value(p,'#weightText'),'重さ');
+  assert.doesNotMatch(await p.locator('#play').innerText(),/[0-9]/);
+  await p.locator('#ruby').click();assert.ok(await hidden(p,'#event rt'));
+  await p.locator('#sound').click();await p.locator('#sound').click();
+  const times=await p.evaluate(async()=>{
+    const dial=document.querySelector('#dial'), times=[];
+    for(let i=0;i<18;i++){
+      await new Promise(done=>requestAnimationFrame(done));
+      const start=performance.now();
+      dial.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+      document.querySelector('#specimen').getBoundingClientRect();
+      times.push(performance.now()-start);
+    }
+    return times;
+  });delays.push(...times);
+  assert.ok(Math.max(...times)<100,JSON.stringify(times));
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.locator('#dial').press('Home');await p.locator('#dial').press('ArrowRight');
+  assert.equal(await value(p,'#week'),'約4週');
+  await p.locator('.lens[data-key="cord"]').click();
+  assert.equal(await p.locator('animateMotion').count(),0);
+  assert.equal(await p.locator('path.direction').count(),2);
+  await p.context().setOffline(true);
+  for(const [q,s] of [['?stage=animals','#animalMode'],['?stage=medaka','#animalMode'],['?stage=uterus','.lens'],['?view=teacher','#guide'],['?stage=size','#peek']]){
+    await p.goto(base+q);
+    await p.locator(s).first().waitFor();
+  }
+  await p.evaluate(key=>localStorage.setItem(key,'{'),storageKey);
+  await p.reload();await p.locator('#peek').click();
+  assert.equal(await p.evaluate(key=>localStorage.getItem(key),storageKey),'{');
+  await p.close();
+  console.log('Drag, snapping, keyboard, reduced motion, corrupt save, offline & direct links OK');
+}
+async function checkSilent(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block'});
+  observe(p);
+  await p.goto(base);
+  await p.addStyleTag({content:'#catch,#headline,#observation,#bridge,#naming,.insight{visibility:hidden!important}'});
+  await p.locator('#peek').click();
+  await p.locator('#next').click();
+  for(const key of ['water','uterus','placenta','cord']){
+    await p.locator('.lens[data-key="'+key+'"]').click();
+    if(await p.locator('#understand').isVisible())await p.locator('#more').click();
+  }
+  assert.ok(await p.locator('#inside .flow').count());
+  for(let n=0;n<6;n++)await p.locator('#next').click();
+  await p.locator('#finish').click();
+  assert.ok(await p.locator('#peek').isVisible());
+  await p.close();
+  console.log('Hidden text walkthrough OK');
+}
+async function checkScale(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block'});
+  observe(p);
+  await p.route('**/data/compare.json',route=>route.fulfill({json:[.1,1,10,100,300].map(lengthMm=>({
+    id:'line',name:'テスト用の線',lengthMm,measuredBy:'自動テスト',checked:true
+  }))}));
+  await p.goto(base);
+  await p.locator('#peek').click();
+  const checks=await p.evaluate(async()=>{
+    const {frameAt,activeStops}=await import('./assets/time-scale.js');
+    const stages=activeStops(await (await fetch('./data/growth.json')).json());
+    const items=await (await fetch('./data/compare.json')).json();
+    const dial=document.querySelector('#dial');
+    const out=[];
+    for(let w=0;w<=38;w+=.25){
+      dial.value=w/38*100;
+      dial.dispatchEvent(new Event('input'));
+      const f=frameAt(stages,items,w);
+      if(!f.comparison)continue;
+      const height=document.querySelector('#comparisonArt').getBoundingClientRect().height;
+      const figure=document.querySelector('#specimen>g').getScreenCTM().d*(w===0?200:240);
+      const [a,b]=document.querySelectorAll('#ruler line');
+      const gap=a.getBoundingClientRect().top-b.getBoundingClientRect().top;
+      out.push([Math.abs(height/figure-f.comparison.lengthMm/f.lengthMM),Math.abs(gap/figure-f.unitMM/f.lengthMM)]);
+    }
+    return out;
+  });
+  assert.equal(checks.length,153);
+  assert.ok(checks.every(([e,t])=>e<.0001&&t<.0001));
+  await p.close();
+  console.log('SVG rendered ratios compared at all 153 positions with a scale, synthetic references OK');
+}
+async function checkBirthExample(browser,base){
+  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  observe(p);
+  // 試験用の値はこのページの通信にだけ適用する。
+  const rows=JSON.parse(fs.readFileSync(path.join(home,'data/growth.json'),'utf8'));
+  Object.assign(rows.find(row=>row.id==='birth'),{lengthCm:49,weightG:2450,source:'テスト用',checked:true});
+  await p.route('**/data/growth.json',route=>route.fulfill({json:rows}));
+  await p.goto(base);
+  await p.locator('#peek').click();
+  await p.locator('#dial').press('End');
+  await p.locator('#endActions').waitFor();
+  assert.equal(await p.locator('#bridge').getAttribute('aria-label'),
+    'ものさしで 約49cmを はかってみよう。水を入れたボトルで 約2450gを 持ってみよう');
+  await layout(p,'birth example',true);
+  await p.goto(base+'?view=teacher');
+  await p.locator('#guide').waitFor();
+  assert.match(await value(p,'#guide'),/500 mLのペットボトルを約5本/);
+  await p.close();
+  console.log('Birth activities and bottle count with test data OK');
+}
+async function main(){
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+server.address().port+'/inochi/';
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+  try{
+    console.log('Chromium',browser.version());
+    await checkBirthExample(browser,base);
+    await checkFlow(browser,base);
+    await checkScale(browser,base);
+    for(const size of sizes)await checkView(browser,base,...size);
+    await checkSilent(browser,base);
+    if(process.env.HTML_FILE){
+      const file=pathToFileURL(path.resolve(process.env.HTML_FILE)).href;
+      await checkView(browser,file,390,844);
+      console.log('Single-file version OK');
+    }
+    assert.deepEqual(errors,[]);
+    console.log('No console or runtime errors. Maximum keydown → SVG layout (ms)',Math.max(...delays).toFixed(1));
+  }finally{await browser.close()}
+}
+main().catch(e=>{console.error(e,errors);process.exitCode=1}).finally(()=>server.close());
