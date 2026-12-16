@@ -577,7 +577,8 @@ async function checkUpdates(browser,base){
     await update('7',[2,2]);
     await open();
     await update('8',[3,3,2]);
-    console.log('v6 → simulated v7 → v8: one reload per tab per update, no waiting worker');
+    await update('9',[4,4,3]);
+    console.log('v6 → simulated v7 → simulated v8 → v9: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -696,12 +697,114 @@ async function checkReadingAndScenes(browser,base){
     console.log(width+'px / 12 cards, readings, fallback wrapping and independent scene taps OK');
   }
 }
+
+async function checkLandscape(browser,base){
+  for(const [width,height] of [[844,390],[740,360],[932,430]]){
+    const p=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+    observe(p);
+    await p.goto(base+'?stage=size');
+    await p.locator('#peek').tap();
+    let dialTop;
+    for(const w of [0,4,8,16,20,24,36,38]){
+      if(w)await p.locator('#next').tap();
+      const label=width+'x'+height+' / '+w;
+      await layout(p,label,true);
+      const r=await p.evaluate(()=>{
+        const rect=id=>document.getElementById(id).getBoundingClientRect().toJSON();
+        const notes=document.getElementById('notes');
+        return {scrollY,docHeight:document.documentElement.scrollHeight,
+          overflow:notes.scrollHeight-notes.clientHeight,header:document.querySelector('header').getBoundingClientRect().toJSON(),
+          ...Object.fromEntries(['scene','headline','notes','controls','dial','rail','endActions'].map(id=>[id,rect(id)]))};
+      });
+      assert.equal(r.scrollY,0,label);
+      assert.equal(r.docHeight,height,label);
+      assert.equal(r.overflow,0,label);
+      for(const box of [r.scene,r.headline,r.notes,r.controls,r.dial,r.rail]){
+        assert.ok(box.width>0 && box.height>0 && box.left>=0 && box.right<=width &&
+          box.top>=r.header.bottom && box.bottom<=height,label+' '+JSON.stringify(box));
+        if(box!==r.scene)assert.ok(r.scene.right<=box.left,label);
+      }
+      assert.ok(r.headline.bottom<=r.notes.top && r.notes.bottom<=r.controls.top,label);
+      dialTop??=r.dial.top;
+      assert.equal(r.dial.top,dialTop,label);
+      if(w===38)assert.ok(r.scene.bottom<=r.endActions.top && r.endActions.bottom<=height &&
+        r.endActions.right<=r.controls.left && r.endActions.height>=48,label);
+      if(shots && (w===24 || w===38)){
+        fs.mkdirSync(shots,{recursive:true});
+        await p.screenshot({path:path.join(shots,`landscape-${width}x${height}-${w===38?'birth':'24'}.png`),animations:'disabled'});
+      }
+      if(w>=4 && w<=36){
+        await p.locator('.lens[data-key="cord"]').tap();
+        const after=await p.evaluate(()=>{
+          const notes=document.querySelector('#notes');
+          const box=notes.getBoundingClientRect();
+          const buttons=[...notes.querySelectorAll('.finding')];
+          const found=document.querySelector('#observation.found');
+          return [notes.scrollHeight-notes.clientHeight,buttons.length,
+            buttons.every(b=>{
+              const r=b.getBoundingClientRect();
+              return r.height>=48 && r.bottom<=box.bottom && r.top>=box.top;
+            }),found.querySelector('.legend').offsetHeight];
+        });
+        assert.deepEqual(after,[0,4,true,0],label+' after discovery');
+        if(shots && w===24)await p.screenshot({path:path.join(shots,`found-24-${width}x${height}.png`),animations:'disabled'});
+      }
+    }
+    // Force a long explanation and verify only the notes move.
+    await p.locator('#observation').evaluate(el=>el.style.minHeight='400px');
+    const positions=()=>Promise.all(['#scene','#dial'].map(id=>p.locator(id).boundingBox()));
+    const before=await positions();
+    assert.ok(await p.locator('#notes').evaluate(el=>{
+      el.scrollTop=el.scrollHeight;
+      return el.scrollTop>0 && scrollY===0;
+    }));
+    assert.deepEqual(await positions(),before);
+    await p.locator('#animals').tap();
+    const human=p.locator('#humanSide input'),animal=p.locator('#animalSide input');
+    const track=await human.boundingBox();
+    await p.touchscreen.tap(track.x+track.width*4/7,track.y+track.height/2);
+    assert.equal(await human.inputValue(),'4');
+    for(const id of ['mouse','medaka','beluga','orangutan']){
+      await p.locator('[data-id="'+id+'"]').tap();
+      for(const i of [1,2,0]){
+        const dot=await p.locator('.stageDots>span').nth(i).boundingBox();
+        await p.touchscreen.tap(dot.x+dot.width/2,dot.y+13);
+        assert.equal(await animal.inputValue(),String(i));
+        assert.equal(await human.inputValue(),'4');
+        if(shots && i===1 && id==='mouse')await p.screenshot({
+          path:path.join(shots,`compare-${width}x${height}.png`),animations:'disabled'});
+      }
+      for(const topic of ['navel','food','place']){
+        await p.locator('[data-topic="'+topic+'"]').tap();
+        await layout(p,id+' '+topic,true);
+        const ok=await p.evaluate(()=>{
+          const within=el=>{
+            const r=el.getBoundingClientRect();
+            return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth &&
+              r.height>0 && r.width>0;
+          };
+          const all=s=>[...document.querySelectorAll(s)];
+          return scrollY===0 && document.documentElement.scrollHeight<=innerHeight &&
+            all('.pair input,.stageDots>span,.choices button,.topics button,.pairFact,.independent,.insight').every(within) &&
+            all('.pairArt svg').every(el=>within(el) && el.getBoundingClientRect().height>=90) &&
+            all('.pairCard').every(card=>card.querySelector('.pairArt').getBoundingClientRect().bottom<=
+              card.querySelector('.stageControl').getBoundingClientRect().top);
+        });
+        assert.ok(ok,width+' '+id+' '+topic);
+      }
+    }
+    console.log('Landscape',width,height,'8 stages, discoveries, notes scroll and animal controls OK');
+    await p.close();
+  }
+}
+
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkLandscape(browser,base);
     await checkReadingAndScenes(browser,base);
     await checkUpdates(browser,base);
     await checkMeters(browser,base);
