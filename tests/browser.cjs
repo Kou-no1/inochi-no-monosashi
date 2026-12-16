@@ -246,17 +246,24 @@ async function checkMeters(browser,base){
         return [x,y,width,height];
       });
       const start=geometry();
+      const rows=new Map();
       let drift=0;
       for(let i=0;i<=152;i++){
         dial.value=i/152*100;
         dial.dispatchEvent(new Event('input'));
         const current=geometry();
+        for(const el of document.querySelectorAll('.inspect #length,.inspect #weight,.inspect #discovery')){
+          if(!el.offsetHeight)continue;
+          const top=el.getBoundingClientRect().top;
+          if(!rows.has(el.id))rows.set(el.id,top);
+          drift=Math.max(drift,Math.abs(top-rows.get(el.id)));
+        }
         drift=Math.max(drift,...current.map((v,j)=>Math.abs(start[j]-v)));
       }
       dial.dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));
       return {drift,visible:start[5]+start[7]<=innerHeight};
     });
-    assert.equal(result.drift,0,'dial or scene shifted at '+width+'x'+height);
+    assert.equal(result.drift,0,'dial, scene or text shifted at '+width+'x'+height);
     assert.ok(result.visible,'dial cut off at '+width+'x'+height);
     await p.locator('#animals').click();
     const animalResult=await p.evaluate(()=>{

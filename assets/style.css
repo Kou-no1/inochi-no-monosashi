@@ -101,6 +101,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;position:relat
 .inspect #discovery{grid-row:2}
 #measures{align-content:center;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;font-size:clamp(18px,1.65vw,25px)}
 #measures>span:empty{display:none}
+.inspect #measures:has(#compare:empty){display:grid;grid-template:1.46em auto / 100%;align-content:start;justify-items:center}
+.inspect #weight{grid-row:2}
 #weight{width:90%;font-size:.92em}
 .meter{margin-top:12px;background:#ede7d7;position:relative;width:100%;height:12px;border-radius:20px}
 .meter:before{content:"";position:absolute;inset:-7px 0 14px;background:repeating-linear-gradient(90deg,#98876a 0 2px,transparent 2px calc(100% / 14))}
