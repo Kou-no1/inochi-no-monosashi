@@ -9,6 +9,14 @@ const fishPhases = [
   ['medaka-eye','目が はっきり'],
   ['medaka-fry','たまごから かえる']
 ];
+// The sliders index stages independently. No animal ages are inferred.
+export function animalStages(id){
+  return id==='medaka'?fishPhases:[
+    ['cell','受精卵'],
+    [id+'-womb','子宮の中で 育つ'],
+    [id,'生まれた あと']
+  ];
+}
 const fishConclusions = {
   place:'人は 子宮で、メダカは たまごの中で 育つよ。',
   food:'メダカは、たまごの中の 養分を 使うよ。',
@@ -20,6 +28,7 @@ const mammalConclusions = {
 };
 const human={name:'人',place:'母親の 子宮',food:'へそのおを 通して 母親から',navel:'おへそが ある'};
 function otherDrawing(id){
+  if(id==='cell')return `<svg viewBox="-30 -10 260 260" aria-hidden="true">${cellArt().replaceAll('ov-','animal-ov-')}</svg>`;
   return `<svg viewBox="0 0 240 190" aria-hidden="true">${animalArt(id)}</svg>`;
 }
 function humanDrawing(id, height){
@@ -32,12 +41,13 @@ function side(key){
   return `<div class="pairCard" id="${key}Side">
    <h3></h3><div class="pairArt"></div>
    <div class="phaseLabel"></div>
-   <input type="range" min="0" step="1" aria-label="${key==='human'?'人':'メダカ'}の育ち">
+   <input type="range" min="0" step="1">
    <p class="pace"></p><div class="pairFact"></div>
   </div>`;
 }
 export function animalMode(root,animals,stops,label,say,exit){
-  let animal=animals[0], topic='place', humanStep=0, fishStep=0;
+  let animal=animals[0], topic='place', humanStep=0;
+  const positions=new Map();
   root.innerHTML=`
    <div class="compareHead">
      <button class="secondary" id="returnPlay">${icon('left')}もどる</button>
@@ -51,31 +61,34 @@ export function animalMode(root,animals,stops,label,say,exit){
   const h=q('#humanSide input'), a=q('#animalSide input');
   const title=q('#compareHeading');
   label(title,'動物とくらべる');
-  h.max=stops.length-1; a.max=fishPhases.length-1; h.value=a.value='0';
-  function showStage(side, image, title, time, fish) {
+  h.max=stops.length-1;
+  function showStage(side, image, title, time='') {
     const card=q('#'+side+'Side');
     card.querySelector('.pairArt').innerHTML=image;
     const range=card.querySelector('input');
-    range.hidden=!fish;
     range.setAttribute('aria-valuetext',title);
-    card.querySelector('.phaseLabel').hidden=!fish;
     label(card.querySelector('.phaseLabel'),title);
     card.querySelector('.pace').hidden=!time;
     label(card.querySelector('.pace'),time);
     const subject=side==='human'?human:animal;
+    range.setAttribute('aria-label',subject.name+'の育ち');
     label(card.querySelector('h3'),subject.name);
     label(card.querySelector('.pairFact'),subject[topic]);
   }
   function paint(what='topic'){
     const fish=animal.id==='medaka';
-    const stage=fish?stops[humanStep]:stops.at(-1);
+    const stage=stops[humanStep];
     const f=frameAt(stops,[],stage.week);
     const last=frameAt(stops,[],stops.at(-1).week);
-    const humanCaption=f.weekText+' '+stage.events[0];
-    const [drawing,caption]=fishPhases[fishStep];
-    const duration=fish&&last.weekText?'生まれるまで '+last.weekText:'';
-    showStage('human',humanDrawing(stage.id,f.figureHeight),humanCaption,duration,fish);
-    showStage('animal',otherDrawing(fish?drawing:animal.id),caption,'',fish);
+    const humanCaption=[f.weekText,stage.events[0]].filter(Boolean).join('\n');
+    const phases=animalStages(animal.id);
+    const step=positions.get(animal.id)??0;
+    a.max=phases.length-1;
+    a.value=step;
+    const [drawing,caption]=phases[step];
+    const duration=last.weekText?'生まれるまで '+last.weekText:'';
+    showStage('human',humanDrawing(stage.id,f.figureHeight),humanCaption,duration);
+    showStage('animal',otherDrawing(drawing),caption);
     const note=fish?fishConclusions[topic]:
       topic==='navel'?'おへそは、へそのおが ついていた あとだよ。':
       topic==='place' && animal.id==='beluga'?animal.note:
@@ -83,7 +96,7 @@ export function animalMode(root,animals,stops,label,say,exit){
     label(q('.insight'),note);
     root.querySelectorAll('.choices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===animal.id));
     root.querySelectorAll('.topics button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===topic));
-    say(what==='human'?'人。'+humanCaption:what==='fish'?'メダカ。'+caption:
+    say(what==='human'?'人。'+humanCaption:what==='animal'?animal.name+'。'+caption:
       ['人と'+animal.name,topics.find(x=>x[0]===topic)[1],note,duration].filter(Boolean).join('。'));
   }
   for(const row of animals){
@@ -101,7 +114,7 @@ export function animalMode(root,animals,stops,label,say,exit){
     q('.topics').append(b);
   }
   h.oninput=()=>{humanStep=Number(h.value);paint('human')};
-  a.oninput=()=>{fishStep=Number(a.value);paint('fish')};
+  a.oninput=()=>{positions.set(animal.id,Number(a.value));paint('animal')};
   q('#returnPlay').onclick=exit;
   return (week,forceFish)=>{
     if(forceFish)animal=animals[0];

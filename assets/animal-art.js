@@ -261,11 +261,59 @@ function fry() {
     </g>`;
 }
 
+// Diagram of the shared connection described on p.130. Each cord starts on
+// the placental disc and ends at the underside of the species-specific body.
+function inWomb(id){
+  const subjects={
+    mouse:[115,104,`
+      <path d="M87 126C126 167 186 130 160 96Q155 89 151 95" fill="none" stroke="#ce8278" stroke-width="6"/>
+      <path d="M87 126C126 167 186 130 160 96" fill="none" stroke="#ffcfad" stroke-width="3"/>
+      <path d="M86 83C53 95 72 146 105 132Q124 126 114 103L118 82Z"/>
+      <path d="M96 55C62 52 62 101 98 98Q121 99 138 83L126 72Q118 53 96 55Z"/>
+      <path d="M99 92C91 79 78 90 82 99Q88 108 97 99" fill="#f4a18f"/>
+      <path d="M109 77Q114 82 120 76" fill="none" stroke="#7f4944"/>
+      <circle cx="138" cy="82" r="3" fill="#b75a57"/>
+      <path d="M96 108Q113 109 123 95Q128 91 129 98Q125 112 106 116M91 124Q100 110 116 119L132 123Q135 129 124 129L109 126Q101 135 94 130"/>`],
+    beluga:[116,107,`
+      <path d="M86 87Q90 58 114 57Q134 56 137 77L145 81Q149 92 128 95L116 107Q104 126 134 133Q147 136 158 122Q152 112 161 105L166 116L176 115Q177 127 162 129Q145 154 108 144Q68 130 86 87Z" fill="url(#@calf)" stroke="#588597"/>
+      <path d="M102 94Q87 98 86 114Q101 113 107 99" fill="#bbd8e4" stroke="#588597"/>
+      <path d="M136 88Q140 89 144 86M119 81Q124 85 127 80" fill="none" stroke="#36586c"/>`],
+    orangutan:[115,105,`
+      <path d="M85 70Q59 98 82 131Q106 149 121 121L112 101L117 76Z"/>
+      <path d="M91 97Q92 114 109 112L130 88Q137 76 130 79L116 89Z" fill="#e59f7f"/>
+      <circle cx="106" cy="67" r="27" fill="#c57449"/>
+      <path d="M105 64Q110 54 123 62Q134 65 132 74Q146 83 131 91Q105 98 100 79Z" fill="#ffce9f"/>
+      <circle cx="98" cy="77" r="7"/>
+      <path d="M117 71Q122 76 126 71M127 86L134 85" fill="none" stroke="#6c473b"/>
+      <path d="M82 91Q74 109 95 107Q107 106 115 91Q116 84 121 88Q129 93 117 100Q97 127 82 111"/>
+      <path d="M91 121Q103 111 127 113Q140 117 126 128L112 137Q107 143 101 137Q100 131 110 129L116 124Q105 131 95 131"/>`]
+  };
+  const [x,y,body]=subjects[id];
+  const cord=`M171 60C193 102 153 79 151 106Q150 118 ${x} ${y}`;
+  return `<defs>
+      ${gradient('fluid','#fffdf4','#d1eee7','#9ad6d0')}
+      ${gradient('skin','#ffedce','#ffc09e','#ec9386')}
+      ${gradient('calf','#f1f9ff','#c5dfe9','#97bbcd')}
+    </defs>
+    <circle cx="120" cy="95" r="85" fill="#ffc6b1" stroke="#df958b" stroke-width="2"/>
+    <circle cx="120" cy="95" r="74" fill="url(#@fluid)" stroke="#fff4da" stroke-width="3"/>
+    <path d="M66 62Q76 42 96 37" stroke="white" stroke-width="4" fill="none"/>
+    <path d="M127 22Q169 22 189 70Q188 81 172 74Q149 57 134 54Q114 47 127 22" fill="#e9837f" stroke="#b65a55" stroke-width="2"/>
+    <path d="M171 63Q158 43 135 32M154 44L138 44M164 53L161 39M169 60L177 57" fill="none" stroke="#ffd0ac" stroke-width="3"/>
+    <g stroke="#a75e50" stroke-width="2.2" fill="url(#@skin)">${body}</g>
+    <g fill="none"><path d="${cord}" stroke="#b95e60" stroke-width="8"/>
+      <path d="${cord}" stroke="#ffcca9" stroke-width="5"/>
+      <path d="${cord}" stroke="#fff0c7" stroke-width="3" stroke-dasharray="3 6"/>
+    </g>`;
+}
+
 // Unique paint-server IDs allow several illustrated buttons on the same page.
 let instance = 0;
 export function animalArt(id) {
   const draw = {medaka, mouse, beluga, orangutan, 'medaka-egg': () => fishEgg(false),
-    'medaka-eye': () => fishEgg(true), 'medaka-fry': fry};
+    'medaka-eye': () => fishEgg(true), 'medaka-fry': fry,
+    'mouse-womb':()=>inWomb('mouse'), 'beluga-womb':()=>inWomb('beluga'),
+    'orangutan-womb':()=>inWomb('orangutan')};
   if (!Object.hasOwn(draw, id)) return '';
   const prefix = 'animal-' + (++instance) + '-';
   return `<g stroke-linecap="round" stroke-linejoin="round">${draw[id]().replaceAll('@', prefix)}</g>`;

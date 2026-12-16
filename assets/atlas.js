@@ -1,9 +1,10 @@
 import { frameAt, verified } from './time-scale.js';
 import { places, sceneArt } from './scene.js';
 
+const diagramScale={face:1.12,stretch:1.32};
 const paintings={
-  egg:'egg',heart:'week04',limbs:'week08',face:'week16',
-  stretch:'week20',move:'week24',full:'week36',birth:'birth'
+  egg:'egg',heart:'week04',limbs:'week08',
+  move:'week24',full:'week36',birth:'birth'
 };
 // Centre of each detail in parts.webp, in percent, and its magnification.
 const closeUps={
@@ -33,6 +34,8 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
     const p=part?stops.find(r=>r.id==='move'):row;
     const when=week??p.week;
     const f=frameAt(stops,[],when);
+    // Card framing only. Measurement values and ruler scales stay unchanged.
+    if(Object.hasOwn(diagramScale,key))f.figureHeight*=diagramScale[key];
     const flow=large && (key==='placenta'||key==='cord');
     const scene=sceneArt({...f,tickGap:null,compact:true},when,stops,part&&!flow?key:'',new Set([key]),!large||reduced.matches);
     // Every diagram owns its SVG gradients and clip paths, even when dialogs overlap.
@@ -47,6 +50,13 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
   }
   function illustrated(parent,row,key,large){
     const part=places[key];
+    // Use the dial's connected SVG, enlarged without changing its proportions.
+    if(Object.hasOwn(diagramScale,key)){
+      const frame=diagram(parent,row,key,large);
+      frame.classList.add('painted');
+      make(parent,'small','aiCredit').textContent='AIで作った模式図';
+      return;
+    }
     const file=part?'parts':paintings[key];
     const src=window.INLINE_DATA ? window.INLINE_DATA.illust?.[file] : file && './assets/illust/'+file+'.webp';
     if(!src)return diagram(parent,row,key,large);
@@ -94,17 +104,6 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
     }
     make(body,'p','caption',part?part.description:data.caption);
     if(part)make(body,'small','source','教科書 p.126');
-    if(row){
-      const photo=make(body,'button','photo','ほんものの写真');
-      const empty=make(body,'div','pending','写真は準備中');
-      empty.id='photoStatus';empty.hidden=true;
-      photo.setAttribute('aria-controls',empty.id);
-      photo.setAttribute('aria-expanded','false');
-      photo.onclick=()=>{
-        empty.hidden=!empty.hidden;
-        photo.setAttribute('aria-expanded',String(!empty.hidden));
-      };
-    }
     if(book.open){
       make(body,'button','primary jump',part?'この場面へ':'この週へ').onclick=()=>{
         panel.close();book.close();
