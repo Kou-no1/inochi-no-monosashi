@@ -64,7 +64,7 @@ function intro(last=null) {
   $('start').hidden=false; $('play').hidden=true;
   $('controls').classList.remove('hint');
   const length=frameAt(stops,comparisons,0).lengthText;
-  const text=last!==null?'つづきを のぞこう。':'はじまりは、'+(length?length.replace(/^約/,''):'小さな点')+'。';
+  const text=last!==null?'つづきを のぞこう。':'はじまりは、'+(length||'小さな点')+'。';
   label($('catch'),text);
   $('cta').textContent=last!==null?'つづきから':'のぞいてみる';
   $('peek').setAttribute('aria-label',last!==null?'つづきから':'虫めがねで小さな点をのぞいてみる');
@@ -86,7 +86,7 @@ function syncRail(valueText){
 }
 function measure(f) {
   $('measures').hidden=!(f.lengthText||f.massRatio!==null||f.comparison);
-  const prefix=['face','stretch','move','full'].includes(f.stage.id)?'体をのばすと ':'大きさ ';
+  const prefix=['face','stretch','move','full','birth'].includes(f.stage.id)?'体をのばすと ':'大きさ ';
   $('length').textContent=f.lengthText?prefix+f.lengthText:'';
   $('compare').textContent=f.comparison?'くらべるもの　'+f.comparison.name:'';
   $('weight').hidden=f.massRatio===null;
@@ -172,10 +172,17 @@ function find(key){
     speak('わかった！'+naming,true);
   }
 }
-function bridge(text) {
-  $('bridge').hidden=!text;
-  $('bridge').innerHTML=icon('pencil')+'<span></span>';
-  label($('bridge').lastElementChild,text);
+function bridge(lines) {
+  const panel=$('bridge');
+  panel.hidden=!lines.length;
+  panel.setAttribute('aria-label',lines.join('。'));
+  panel.replaceChildren();
+  for(const text of lines){
+    const row=document.createElement('div');
+    row.innerHTML=icon('pencil')+'<span></span>';
+    label(row.lastElementChild,text);
+    panel.append(row);
+  }
 }
 function paint() {
   const f=frameAt(stops,comparisons,week);
@@ -198,8 +205,10 @@ function paint() {
   }
   $('findings').hidden=!inspect;
   $('endActions').hidden=!end;
-  bridge(egg?'えんぴつで 小さな点を 打ってみよう':end?
-    (f.lengthText?'ものさしで '+f.lengthText+'を はかってみよう':'水を入れたボトルを 持ってみよう'):'');
+  bridge(egg?['えんぴつで 小さな点を 打ってみよう']:end?[
+    f.lengthText?'ものさしで '+f.lengthText+'を はかってみよう':'ものさしで 長さを はかってみよう',
+    f.weightText?'水を入れたボトルで '+f.weightText+'を 持ってみよう':'水を入れたボトルを 持ってみよう'
+  ]:[]);
   measure(f);
   const details=selected&&inspect?places[selected].name+'。'+places[selected].detail:
     inspect?question():end?'大きさは 一人一人 ちがうよ。':'';

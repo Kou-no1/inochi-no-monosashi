@@ -113,7 +113,8 @@ main{display:flex;flex:1;flex-direction:column;align-items:center;position:relat
 #findings{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .finding{color:#16665f;border:2px solid #c6e6d7;background:#f0faf5;min-height:54px;font-size:18px}
 .finding[aria-pressed=true]{background:#17786d;color:white;border-color:#17786d}
-#bridge{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(16px,1.35vw,21px);line-height:1.8}
+#bridge>div{display:flex;align-items:center;justify-content:center;gap:6px}
+#bridge{display:grid;gap:6px;font-size:clamp(16px,1.35vw,21px);line-height:1.8}
 #bridge svg{color:#c47033;width:1.35em;height:1.35em}
 #endActions,.routes{display:flex;gap:12px;align-items:center;justify-content:center}
 #endActions button{font-size:18px;min-height:54px;padding:0 22px}
@@ -191,6 +192,7 @@ body:has(dialog[open]){overflow:hidden}
   #event{font-size:clamp(18px,5.6vw,32px)}
   #week{font-size:clamp(15px,4.2vw,22px);padding:.19em .58em}
   #scene,.egg #scene{width:min(100%,48svh)}
+  .birth:has(#measures:not([hidden])) #scene{width:min(100%,39svh)}
   #notes{width:min(96%,510px);gap:12px}
   #measures{font-size:17px}
   #weight{display:flex;align-items:center;gap:14px;justify-content:center}

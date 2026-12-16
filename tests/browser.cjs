@@ -52,14 +52,16 @@ async function checkView(browser,base,width,height){
   const click=selector=>p.locator(selector).tap();
   await p.locator('#peek').waitFor();
   await layout(p,'start',true);
+  assert.equal(await p.locator('#catch').getAttribute('aria-label'),'はじまりは、約0.14mm。');
   await screenshot(p,'01-start');
   assert.ok(await hidden(p,'#play'));
   assert.equal(await p.locator('nav button:visible').count(),3);
   await click('#peek');
   assert.match(await value(p,'#event'),/受精卵/);
+  assert.equal(await value(p,'#length'),'大きさ 約0.14mm');
   await layout(p,'egg',width>=390);
   await screenshot(p,'02-egg');
-  const rows=[[4,.4,.01],[8,3,1],[16,22,140],[20,30,null],[24,35,800],[36,45,2700],[38,null,null]];
+  const rows=[[4,.4,.01],[8,3,1],[16,22,140],[20,30,null],[24,35,800],[36,45,2700],[38,50,3000]];
   for (const [w,h,g] of rows){
     await click('#next');
     assert.equal(await value(p,'#week'),'約'+w+'週');
@@ -102,6 +104,8 @@ async function checkView(browser,base,width,height){
     }
   }
   assert.equal(await p.locator('#observation').getAttribute('aria-label'),'大きさは 一人一人 ちがうよ');
+  assert.equal(await p.locator('#bridge').getAttribute('aria-label'),
+    'ものさしで 約50cmを はかってみよう。水を入れたボトルで 約3000gを 持ってみよう');
   await screenshot(p,'07-birth');
   await click('#animals');
   await layout(p,'compare',width>=390);
@@ -138,6 +142,7 @@ async function checkView(browser,base,width,height){
   assert.equal(await p.locator('[id="water"]').count(),1);
   await click('#adults');
   assert.match(await value(p,'#guide'),/45分/);
+  assert.match(await value(p,'#guide'),/500 mLのペットボトルを約6本/);
   await layout(p,'guide');
   await screenshot(p,'10-guide');
   await click('#present'); await click('#peek'); await click('#next');
@@ -220,7 +225,7 @@ async function checkSilent(browser,base){
 async function checkScale(browser,base){
   const p=await browser.newPage({serviceWorkers:'block'});
   observe(p);
-  await p.route('**/data/compare.json',route=>route.fulfill({json:[1,10,100,300].map(lengthMm=>({
+  await p.route('**/data/compare.json',route=>route.fulfill({json:[.1,1,10,100,300].map(lengthMm=>({
     id:'line',name:'テスト用の線',lengthMm,measuredBy:'自動テスト',checked:true
   }))}));
   await p.goto(base);
@@ -231,23 +236,43 @@ async function checkScale(browser,base){
     const items=await (await fetch('./data/compare.json')).json();
     const dial=document.querySelector('#dial');
     const out=[];
-    for(let w=.25;w<=38;w+=.25){
+    for(let w=0;w<=38;w+=.25){
       dial.value=w/38*100;
       dial.dispatchEvent(new Event('input'));
       const f=frameAt(stages,items,w);
       if(!f.comparison)continue;
       const height=document.querySelector('#comparisonArt').getBoundingClientRect().height;
-      const figure=document.querySelector('#specimen>g').getScreenCTM().d*240;
+      const figure=document.querySelector('#specimen>g').getScreenCTM().d*(w===0?200:240);
       const [a,b]=document.querySelectorAll('#ruler line');
       const gap=a.getBoundingClientRect().top-b.getBoundingClientRect().top;
       out.push([Math.abs(height/figure-f.comparison.lengthMm/f.lengthMM),Math.abs(gap/figure-f.unitMM/f.lengthMM)]);
     }
     return out;
   });
-  assert.equal(checks.length,129);
+  assert.equal(checks.length,153);
   assert.ok(checks.every(([e,t])=>e<.0001&&t<.0001));
   await p.close();
-  console.log('SVG rendered ratios compared at all 129 positions with a scale, synthetic references OK');
+  console.log('SVG rendered ratios compared at all 153 positions with a scale, synthetic references OK');
+}
+async function checkBirthExample(browser,base){
+  const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  observe(p);
+  // 試験用の値はこのページの通信にだけ適用する。
+  const rows=JSON.parse(fs.readFileSync(path.join(home,'data/growth.json'),'utf8'));
+  Object.assign(rows.find(row=>row.id==='birth'),{lengthCm:49,weightG:2450,source:'テスト用',checked:true});
+  await p.route('**/data/growth.json',route=>route.fulfill({json:rows}));
+  await p.goto(base);
+  await p.locator('#peek').click();
+  await p.locator('#dial').press('End');
+  await p.locator('#endActions').waitFor();
+  assert.equal(await p.locator('#bridge').getAttribute('aria-label'),
+    'ものさしで 約49cmを はかってみよう。水を入れたボトルで 約2450gを 持ってみよう');
+  await layout(p,'birth example',true);
+  await p.goto(base+'?view=teacher');
+  await p.locator('#guide').waitFor();
+  assert.match(await value(p,'#guide'),/500 mLのペットボトルを約5本/);
+  await p.close();
+  console.log('Birth activities and bottle count with test data OK');
 }
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -255,6 +280,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkBirthExample(browser,base);
     await checkFlow(browser,base);
     await checkScale(browser,base);
     for(const size of sizes)await checkView(browser,base,...size);

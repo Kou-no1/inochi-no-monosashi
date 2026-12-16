@@ -2,13 +2,13 @@
   {
     "id": "egg",
     "week": 0,
-    "lengthCm": null,
+    "lengthCm": 0.014,
     "weightG": null,
     "events": [
       "受精卵"
     ],
-    "source": "",
-    "checked": false
+    "source": "「人の生命のたんじょう」p.122（卵の直径を受精卵の大きさとして使う。オーナー判断）",
+    "checked": true
   },
   {
     "id": "heart",
@@ -18,7 +18,7 @@
     "events": [
       "心臓が うごきだす"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.124",
+    "source": "「人の生命のたんじょう」p.124",
     "checked": true
   },
   {
@@ -29,7 +29,7 @@
     "events": [
       "手や 足が はっきり"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.124",
+    "source": "「人の生命のたんじょう」p.124",
     "checked": true
   },
   {
@@ -40,7 +40,7 @@
     "events": [
       "顔の形が はっきり"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.124",
+    "source": "「人の生命のたんじょう」p.124",
     "checked": true
   },
   {
@@ -51,7 +51,7 @@
     "events": [
       "体が 大きくなる"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.125",
+    "source": "「人の生命のたんじょう」p.125",
     "checked": true
   },
   {
@@ -62,7 +62,7 @@
     "events": [
       "よく うごくように"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.125",
+    "source": "「人の生命のたんじょう」p.125",
     "checked": true
   },
   {
@@ -73,18 +73,18 @@
     "events": [
       "子宮の中が いっぱい"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.125",
+    "source": "「人の生命のたんじょう」p.125",
     "checked": true
   },
   {
     "id": "birth",
     "week": 38,
-    "lengthCm": null,
-    "weightG": null,
+    "lengthCm": 50,
+    "weightG": 3000,
     "events": [
       "たんじょう"
     ],
-    "source": "添付教科書「人の生命のたんじょう」p.130",
+    "source": "身長・体重は名古屋市科学館「胎児の成長」L459 p.1「大きくなる」、週数・日数は「人の生命のたんじょう」p.130",
     "checked": true,
     "days": 266
   }

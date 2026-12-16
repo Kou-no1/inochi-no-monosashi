@@ -13,16 +13,18 @@ const animals=JSON.parse(read('data/animals.json'));
 const stops=activeStops(growth);
 const comparison=JSON.parse(read('data/compare.json'));
 
-test('教科書 p.124・125・130 と照合した週、長さ、体重。欠測を補わない',()=>{
+test('教科書 p.122・124・125・130 と名古屋市科学館 L459 で照合した週、長さ、体重。欠測を補わない',()=>{
   assert.deepEqual(stops.map(p=>[p.week,p.lengthCm,p.weightG,p.checked]),[
-    [0,null,null,false],[4,.4,.01,true],[8,3,1,true],[16,22,140,true],
-    [20,30,null,true],[24,35,800,true],[36,45,2700,true],[38,null,null,true]
+    [0,.014,null,true],[4,.4,.01,true],[8,3,1,true],[16,22,140,true],
+    [20,30,null,true],[24,35,800,true],[36,45,2700,true],[38,50,3000,true]
   ]);
   assert.equal(stops.at(-1).days,266);
+  assert.equal(frameAt(stops,[],0).lengthText,'約0.14mm');
+  assert.match(guideHTML(growth,comparison),/p.122 の卵の直径を、受精卵の大きさとして使用（オーナー判断）/);
   assert.equal(frameAt(stops,[],4).lengthText,'約0.4cm');
   assert.equal(frameAt(stops,[],20).weightText,'');
-  assert.equal(frameAt(stops,[],38).weightText,'');
-  assert.equal(frameAt(stops,[],38).lengthText,'');
+  assert.equal(frameAt(stops,[],38).weightText,'約3000g');
+  assert.equal(frameAt(stops,[],38).lengthText,'約50cm');
 });
 test('先生画面も未照合の値・欠測を表示しない。資料名をエスケープする',()=>{
   const invalid=growth.map(p=>({...p,checked:false,lengthCm:777,weightG:888}));
@@ -82,12 +84,12 @@ test('Service Worker は版ごとに教材・データ・図をすべて登録',
   }
 });
 test('実データ全153位置のうち確認できた時期にだけ文字の数値が付く',()=>{
-  const approved=[4,8,16,20,24,36,38];
+  const approved=[0,4,8,16,20,24,36,38];
   for(let w=0;w<=38;w+=.25) {
     const f=frameAt(stops,comparison,w);
     assert.equal(!!f.weekText,approved.includes(w));
-    assert.equal(!!f.lengthText,[4,8,16,20,24,36].includes(w));
-    assert.equal(!!f.weightText,[4,8,16,24,36].includes(w));
+    assert.equal(!!f.lengthText,approved.includes(w));
+    assert.equal(!!f.weightText,[4,8,16,24,36,38].includes(w));
     if(!approved.includes(w))assert.doesNotMatch(sceneArt(f,w,stops,'',new Set(),true),/\d+(mm|cm)<\/tspan>/);
   }
 });

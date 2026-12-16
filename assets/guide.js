@@ -31,6 +31,12 @@ function comparisonRecords(comparisons) {
   return `<p><strong>比較する実物の測定記録</strong></p><ul class="guide-records">${records.join('')}</ul>`;
 }
 
+function bottleGuide(birth) {
+  if (!verified(birth) || !Number.isFinite(birth.weightG) || birth.weightG<=0) return '';
+  const count=Math.ceil(birth.weightG/500);
+  return `<p>500 mLのペットボトルを約${count}本用意します。容器も含めた合計が約${birth.weightG} gになるよう、はかりで確かめながら最後のボトルの水量を調整します。</p>`;
+}
+
 export function guideHTML(growth, comparisons) {
   return `
     <section>
@@ -50,7 +56,8 @@ export function guideHTML(growth, comparisons) {
     <section>
       <h3>身近な物で確かめる</h3>
       <p>鉛筆で小さな点を打ってみます。先生が紙に小さな穴を開け、光にかざして見せる方法もあります。</p>
-      <p>誕生時の大きさと重さは、教科書で確かめてから、ものさしで測った長さをテープで示したり、水を入れたペットボトルをはかりに載せて、本数や水の量を調整したりします。</p>
+      <p>ものさしで測った長さを床にテープで示し、水を入れたペットボトルで重さを体験します。</p>
+      ${bottleGuide(growth.find(row=>row.id==='birth'))}
     </section>
     <section>
       <h3>授業や家庭での配慮</h3>
@@ -76,7 +83,7 @@ export function guideHTML(growth, comparisons) {
     </section>
     <section>
       <h3>数値の出典と照合の記録</h3>
-      <p>ご提供の教科書画像と照合した箇所だけ数値を表示します。書名と版は画像から特定できません。受精卵の直径、誕生時の身長・体重、途中の身長だけが示された時期の体重は補っていません。</p>
+      <p>p.122 の卵の直径を、受精卵の大きさとして使用（オーナー判断）。資料で確認できない値は表示しません。</p>
       <ul class="guide-records">${growthRecords(growth, comparisons)}</ul>
       ${comparisonRecords(comparisons)}
       <p><strong>参考資料</strong>　文部科学省『小学校学習指導要領（平成29年告示）解説 理科編』第5学年「動物の誕生」、名古屋市科学館「胎児の成長」</p>
