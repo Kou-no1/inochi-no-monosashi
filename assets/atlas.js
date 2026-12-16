@@ -54,7 +54,7 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
     if(Object.hasOwn(diagramScale,key)){
       const frame=diagram(parent,row,key,large);
       frame.classList.add('painted');
-      make(parent,'small','aiCredit').textContent='AIで作った模式図';
+      make(parent,'small','aiCredit').textContent='模式図';
       return;
     }
     const file=part?'parts':paintings[key];

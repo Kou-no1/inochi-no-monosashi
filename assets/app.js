@@ -6,6 +6,26 @@ import { gardenArt, icon, introArt } from './art.js';
 import { places, sceneArt } from './scene.js';
 import { openState } from './state.js';
 
+// Listen before boot starts fetching the lesson data. The first claim is
+// not an update, but a subsequent controller change in that same tab is.
+if(!window.INLINE_DATA && 'serviceWorker' in navigator){
+  const workers=navigator.serviceWorker;
+  let controller=workers.controller;
+  let reloading=false;
+  workers.addEventListener('controllerchange',()=>{
+    const previous=controller;
+    controller=workers.controller;
+    if(!previous || !controller || previous===controller || reloading)return;
+    reloading=true;
+    location.reload();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible' && controller && navigator.onLine){
+      workers.getRegistration().then(reg=>reg?.update()).catch(()=>{ /* Retry on next visit. */ });
+    }
+  });
+}
+
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
