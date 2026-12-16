@@ -139,8 +139,8 @@ test('図鑑は重複せず復元でき、おわる操作でもカードと既�
   assert.deepEqual(JSON.parse(raw).pins,[1]);
 });
 
-test('図鑑の想像図7点をWebPでそろえ、初回キャッシュから除外',()=>{
-  const expected=['birth','egg','parts','week04','week08','week24','week36'];
+test('図鑑の想像図9点をWebPでそろえ、初回キャッシュから除外',()=>{
+  const expected=['birth','egg','parts','week04','week08','week16','week20','week24','week36'];
   assert.deepEqual(filesIn('assets/illust').sort(),expected.map(n=>'assets/illust/'+n+'.webp'));
   for(const path of filesIn('assets/illust')){
     const url=new URL('../'+path,import.meta.url);
@@ -150,9 +150,9 @@ test('図鑑の想像図7点をWebPでそろえ、初回キャッシュから除
   assert.doesNotMatch(read('sw.js').split('self.addEventListener')[0],/illust/);
 });
 
-test('図鑑の16週・20週の模式図を想像図と区別する',()=>{
+test('図鑑の16週・20週にも想像図の説明がある',()=>{
   for(const path of ['README.md','assets/guide.js']){
-    assert.match(read(path),/図鑑の16週・20週[^。]*模式図/);
+    assert.match(read(path),/図鑑の16週・20週[^。]*AIで作った想像図/);
   }
   for(const path of ['README.md','index.html',...filesIn('assets'),...filesIn('data')]){
     assert.ok(!read(path).includes('AIで作った'+'模式図'),path);

@@ -3,7 +3,7 @@ import { places, sceneArt } from './scene.js';
 
 const diagramScale={face:1.12,stretch:1.32};
 const paintings={
-  egg:'egg',heart:'week04',limbs:'week08',
+  egg:'egg',heart:'week04',limbs:'week08',face:'week16',stretch:'week20',
   move:'week24',full:'week36',birth:'birth'
 };
 // Centre of each detail in parts.webp, in percent, and its magnification.
@@ -50,13 +50,6 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
   }
   function illustrated(parent,row,key,large){
     const part=places[key];
-    // Use the dial's connected SVG, enlarged without changing its proportions.
-    if(Object.hasOwn(diagramScale,key)){
-      const frame=diagram(parent,row,key,large);
-      frame.classList.add('painted');
-      make(parent,'small','aiCredit').textContent='模式図';
-      return;
-    }
     const file=part?'parts':paintings[key];
     const src=window.INLINE_DATA ? window.INLINE_DATA.illust?.[file] : file && './assets/illust/'+file+'.webp';
     if(!src)return diagram(parent,row,key,large);
