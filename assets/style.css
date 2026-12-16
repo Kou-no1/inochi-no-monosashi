@@ -474,3 +474,155 @@ body:has(dialog[open]){overflow:hidden}
   #animalMode{gap:6px;padding-block:4px}
   #animalSide .stageControl{height:64px}
 }
+
+/* Short landscape windows: keep the illustration and time control in view.
+   Only the notes between the heading and the dial can scroll. */
+@media (orientation:landscape) and (max-height:500px){
+  #say{position:fixed;top:0}
+  body:has(#controls:not([hidden])) .leaves.right{opacity:.22}
+  #page:has(#controls:not([hidden])){
+    height:100dvh;min-height:0;
+    padding:max(3px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+      max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
+  #page:has(#controls:not([hidden])) header{min-height:52px;gap:4px}
+  #page:has(#controls:not([hidden])) header h1{font-size:18px;gap:5px}
+  #page:has(#controls:not([hidden])) header h1 img{width:32px;height:32px}
+  #page:has(#controls:not([hidden])) header nav{gap:6px}
+  #page:has(#controls:not([hidden])) header nav button{font-size:13px;padding:0 8px;min-height:48px}
+  main:has(#controls:not([hidden])){
+    container-type:size;min-height:0;display:grid;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) minmax(min(330px,58%),1.08fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    column-gap:12px;row-gap:2px;
+  }
+  #play,#work,#start{display:contents}
+  #play #scene,#peek{
+    grid-area:1/1/4/2;place-self:center;min-width:0;
+    width:min(100%,129cqh);
+  }
+  #headline,#catch{grid-area:1/2;align-self:center;text-align:center;gap:8px}
+  #headline #event{font-size:clamp(17px,2.45vw,23px);line-height:1.9;min-height:1.9em}
+  #headline #week{font-size:16px;padding:.1em .55em}
+  #play #notes{
+    grid-area:2/2;display:flex;overflow:auto;overscroll-behavior:contain;
+    width:100%;min-height:0;gap:3px;text-align:center;justify-content:safe center;
+    padding:2px 2px 5px;scrollbar-width:thin;
+  }
+  #notes>*{flex:none}
+  #play #notes #measures{display:flex;align-items:center;gap:4px 12px;min-height:34px;font-size:16px}
+  #notes #weight{width:42%;display:block;font-size:15px}
+  #weight .meter{width:100%;height:7px;margin-top:4px}
+  #weight .meter:after{top:-3px;height:13px}
+  #notes #discovery{padding:0 6px 2px;border-radius:18px}
+  #notes #observation{font-size:16px;line-height:1.7;min-height:0}
+  #observation strong{font-size:1.15em}
+  #notes .legend{margin-top:1px;font-size:12px}
+  #findings{grid-template-columns:repeat(4,1fr);gap:5px;margin-top:1px}
+  #notes .finding{min-height:48px;gap:3px;font-size:14px;border-radius:14px}
+  .birth #notes #discovery{background:none;box-shadow:none;border:0;padding:0}
+  #notes #bridge{font-size:14px;line-height:1.8;gap:0}
+  /* Reserve the bottom of the left column for the three birth actions. */
+  @media (min-width:700px){
+    #play.birth #scene{margin-bottom:58px;width:min(100%,calc(129cqh - 75px))}
+    #endActions{position:absolute;grid-area:1/1/4/2;inset:auto 0 5px}
+  }
+  #endActions{gap:6px;flex-wrap:wrap}
+  #endActions button{font-size:15px;min-height:48px;padding-inline:12px}
+  main #controls{grid-area:3/2;width:100%;padding:0 9px 3px;border-radius:20px;min-width:0}
+  #controls #dialTitle,#controls #openBook,#controls #animals{font-size:14px;padding:0 6px;gap:4px}
+  #controls #dialTitle svg,#controls #animals [data-icon=right]{display:none}
+  #controls .strip{gap:6px}
+  .strip button{width:48px;height:48px;margin-bottom:11px}
+  #controls .ends{font-size:12px;margin:0}
+  #rail{height:50px;margin-inline:21px}
+  #handle{height:38px;width:38px;top:25px}
+  .track{top:19px}
+  #stops i{top:25px}
+  #dial{height:50px}
+  main:has(#start:not([hidden])){grid-template-rows:1fr auto auto}
+  #start #catch{font-size:clamp(18px,3vw,28px);letter-spacing:0}
+  #start #drawing{width:100%;height:min(68cqh,48svh)}
+  #start .action{min-width:0;min-height:48px;padding:0 15px;font-size:18px}
+  #restart{grid-area:2/2;margin:0;justify-self:center}
+
+  #notes #observation.found{
+    min-height:48px;line-height:1.45;flex-flow:row wrap;align-items:center;align-content:center;justify-content:start;
+    column-gap:.5em;padding-right:72px;font-size:clamp(12px,1.75vw,15px);
+  }
+  #notes #details{font-size:14px;padding-inline:5px}
+  #notes .legend{flex-basis:100%}
+  @media(max-height:450px){
+    #notes .legend{display:none}
+    #play #notes #measures{min-height:24px;font-size:15px;gap:6px}
+    #notes #weight{display:flex;align-items:center;gap:6px;width:45%;font-size:14px}
+    #weightText{white-space:nowrap}
+    #weight .meter{margin:0;flex:1}
+    #play #notes{padding-block:0 2px;gap:2px}
+  }
+
+  /* Keep the settings accessible beside the comparison heading. */
+  #page:has(#animalMode:not([hidden])){
+    height:100dvh;min-height:0;position:relative;
+    padding:max(3px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
+      max(4px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  }
+  #page:has(#animalMode:not([hidden])) header{
+    position:absolute;right:max(10px,env(safe-area-inset-right));z-index:1;min-height:48px;
+  }
+  #page:has(#animalMode:not([hidden])) h1{display:none}
+  #page:has(#animalMode:not([hidden])) nav{gap:5px}
+  #page:has(#animalMode:not([hidden])) nav button{font-size:13px;padding-inline:7px}
+  main:has(#animalMode:not([hidden])){min-height:0}
+  #animalMode{
+    display:grid;width:min(100%,1000px);height:100%;flex:1;min-height:0;margin:0;padding:0;
+    grid-template-columns:1.75fr 1fr;grid-template-rows:48px 52px minmax(0,1fr) 24px 26px;
+    gap:3px 8px;
+  }
+  .compareHead,.pair,.independent,.insight{grid-column:1/-1}
+  .compareHead{justify-content:start;gap:14px;min-height:0}
+  .compareHead button{position:static;font-size:14px;padding-inline:10px}
+  .compareHead h2{font-size:20px}
+  .choices,.topics{gap:4px;align-items:center;margin:0}
+  .choices button{flex-direction:row;gap:2px;padding:0;font-size:clamp(11px,1.55vw,15px);border-radius:16px}
+  .choices{grid-template-columns:1fr 1fr 1.1fr 1.35fr}
+  .choices svg{width:clamp(24px,4vw,44px);height:36px}
+  .topics{padding:2px}
+  .topics button{font-size:14px}
+  .pair{gap:8px;min-height:0}
+  .pairCard{
+    display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto 1fr 50px 29px;
+    padding:2px 6px;min-height:0;border-radius:20px;
+  }
+  .pairArt{grid-area:1/1/4/2;height:100%;min-height:90px}
+  .pairCard h3,.phaseLabel,.pace{grid-column:2;line-height:1.65;min-height:0;margin:0}
+  .pairCard h3{font-size:16px;align-self:end}
+  .phaseLabel{font-size:clamp(12px,1.7vw,15px);white-space:normal;line-height:1.9}
+  .pace{font-size:12px;align-self:start}
+  #animalSide .phaseLabel{grid-row:2/4;align-self:start}
+  .stageControl,#animalSide .stageControl{grid-area:4/1/5/3;height:48px}
+  .pairCard input{margin:0}
+  .stageDots{font-size:clamp(10px,1.4vw,14px);white-space:normal}
+  .stageDots>span::before{margin-bottom:4px}
+  .pairCard .pairFact{grid-area:5/1/6/3;min-height:0;font-size:15px;padding:0;margin:0}
+  .independent,.insight{font-size:14px;line-height:1.7}
+  .independent{justify-self:center}
+  .insight{overflow:auto;background:#fffdf5ed}
+  @media(max-width:680px){
+    .choices svg{display:none}
+    .topics button,.choices button{font-size:11px}
+    .compareHead{gap:6px}
+    .compareHead h2{font-size:16px}
+    .stageDots{font-size:9px}
+  }
+  @media(max-height:350px){
+    .pairCard{grid-template-rows:repeat(4,1fr) 48px;grid-template-columns:35% 1fr}
+    .pairArt{grid-row:1/5}
+    #animalSide .phaseLabel{align-self:center}
+    .pairCard h3,.pace{align-self:center}
+    .pairCard .pairFact{grid-area:4/2;font-size:11px}
+    .stageControl,#animalSide .stageControl{grid-row:5}
+    .pairCard h3,.phaseLabel,.pace{font-size:11px;line-height:1.65}
+    .independent,.insight{font-size:12px}
+  }
+}

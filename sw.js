@@ -1,5 +1,5 @@
 const PREFIX='manabitane-inochi-monosashi-';
-const CACHE=PREFIX+'v0.1.0-8';
+const CACHE=PREFIX+'v0.1.0-9';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./assets/mark.svg','./assets/style.css',
   './assets/art.js','./assets/app.js','./assets/state.js','./assets/time-scale.js',
@@ -19,6 +19,7 @@ self.addEventListener('activate',event=>{
     const keys=await caches.keys();
     // v6 pages lack a controllerchange listener. Only migrate existing controlled
     // app windows, before claim adds first-time visitors to the list.
+    // v0.1.0-6 の旧版の端末がなくなったら、この移行処理は削除してよい。
     const legacy=keys.includes(PREFIX+'v0.1.0-6') ? await self.clients.matchAll({type:'window'}) : [];
     for(const key of keys)if(key.startsWith(PREFIX) && key!==CACHE)await caches.delete(key);
     await self.clients.claim();
