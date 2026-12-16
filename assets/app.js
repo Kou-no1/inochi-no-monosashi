@@ -31,7 +31,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
 const state = openState(()=>localStorage);
 const reading = {
-  '活発':'かっぱつ','後':'ご','外':'そと','力':'ちから','胎児':'たいじ','成長':'せいちょう','図鑑':'ずかん','受精':'じゅせい','母親':'ははおや','血液':'けつえき','身長':'しんちょう','液体':'えきたい','目':'め','教科書':'きょうかしょ','戻':'もど','守':'まも','渡':'わた','届':'とど','動':'うご','流':'なが','体':'からだ',
+  '左':'ひだり','右':'みぎ','活発':'かっぱつ','後':'ご','外':'そと','力':'ちから','胎児':'たいじ','成長':'せいちょう','図鑑':'ずかん','受精':'じゅせい','母親':'ははおや','血液':'けつえき','身長':'しんちょう','液体':'えきたい','目':'め','教科書':'きょうかしょ','戻':'もど','守':'まも','渡':'わた','届':'とど','動':'うご','流':'なが','体':'からだ',
   '動物':'どうぶつ','場所':'ばしょ','生':'う','使':'つか','水':'みず','例':'れい','形':'かたち','顔':'かお','人':'ひと','受精卵':'じゅせいらん', '心臓':'しんぞう','養分':'ようぶん','子宮':'しきゅう',
   '羊水':'ようすい','母親':'ははおや','児':'じ','週間':'しゅうかん','週':'しゅう','手':'て','足':'あし',
   '小':'ちい','点':'てん','大':'おお','食':'た','育':'そだ','毛':'け','一人一人':'ひとりひとり',
@@ -50,7 +50,15 @@ function label(node,text) {
   if(node.getAttribute('aria-label')===text && node.childNodes.length) return;
   node.setAttribute('aria-label',text);
   const safe = text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-  const markup=safe.replace(terms,term=>`<ruby>${term}<rt aria-hidden="true">${reading[term]}</rt></ruby>`);
+  const annotate=phrase=>phrase.replace(terms,term=>{
+    const kana=reading[term];
+    const narrow=kana.length>term.length*2?' class="longReading"':'';
+    return `<ruby${narrow}>${term}<rt aria-hidden="true">${kana}</rt></ruby>`;
+  });
+  // Caption spaces mark safe wrap opportunities even without auto-phrase.
+  const markup=node.matches('.caption')
+    ?safe.split(' ').map(part=>`<span class="term">${annotate(part)}</span>`).join('<wbr>')
+    :annotate(safe);
   node.innerHTML=node.matches('button,.phaseLabel')?`<span>${markup}</span>`:markup;
 }
 function speak(text, force=false) {

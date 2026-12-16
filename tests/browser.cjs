@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
     if(name==='index.html')body=body.toString().replace('<html ', '<html data-release="'+release+'" ');
     if(release==='6' && !old && name==='assets/app.js')body="navigator.serviceWorker.register('./sw.js')";
     if(name==='sw.js' && !old){
-      body=body.toString().replace('v0.1.0-7','v0.1.0-'+release);
+      body=body.toString().replace(/v0\.1\.0-\d+/,'v0.1.0-'+release);
       if(release==='6')body=body.replace('await self.skipWaiting();','');
     }
   }
@@ -577,7 +577,7 @@ async function checkUpdates(browser,base){
     await update('7',[2,2]);
     await open();
     await update('8',[3,3,2]);
-    console.log('v6 → v7 → simulated v8: one reload per tab per update, no waiting worker');
+    console.log('v6 → simulated v7 → v8: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -595,12 +595,114 @@ async function checkUpdates(browser,base){
     console.log('First visit and unchanged worker: zero reloads');
   }finally{await fresh.close()}
 }
+async function checkReadingAndScenes(browser,base){
+  for(const width of [360,390]){
+    const p=await browser.newPage({viewport:{width,height:width===360?740:844},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+    observe(p);
+    const tap=s=>p.locator(s).tap();
+    const capture=async name=>{
+      if(!shots)return;
+      fs.mkdirSync(shots,{recursive:true});
+      await p.screenshot({path:path.join(shots,name+'-'+width+'.png'),animations:'disabled'});
+    };
+    await p.goto(base+'?view=teacher');
+    await tap('#teacherBook');
+    await checkPaintings(p,'#atlas',12);
+    await p.locator('#atlas img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    const rubyCheck=async selector=>{
+      const bad=await p.locator(selector+' ruby').evaluateAll(els=>els.filter(el=>{
+        const node=el.firstChild;
+        const range=new Range();
+        if(getComputedStyle(el).rubyAlign!=='center')return true;
+        for(let i=1;i<node.length;i++){
+          range.setStart(node,i-1);range.setEnd(node,i);
+          const left=range.getBoundingClientRect().left;
+          range.setStart(node,i);range.setEnd(node,i+1);
+          if(range.getBoundingClientRect().left-left>parseFloat(getComputedStyle(el).fontSize)+1)return true;
+        }
+        return false;
+      }).map(el=>el.textContent));
+      assert.deepEqual(bad,[],selector);
+    };
+    await rubyCheck('#atlas');
+    assert.deepEqual(await p.locator('#atlasTitle ruby').evaluateAll(els=>els.map(el=>el.firstChild.data)),['胎児','成長','図鑑']);
+    await capture('atlas-title');
+    const keys=await p.locator('#atlas [data-card]').evaluateAll(els=>els.map(e=>e.dataset.card));
+    assert.equal(keys.length,12);
+    for(const key of keys){
+      await tap('[data-card="'+key+'"]');
+      await rubyCheck('#cardPanel');
+      if(key==='face'||key==='stretch')await capture(key);
+      const ok=await p.locator('#cardPanel .caption').evaluate(el=>{
+        const fits=()=>el.scrollWidth<=el.clientWidth+1 &&
+          [...el.querySelectorAll('.term')].every(term=>term.getClientRects().length===1);
+        const normal=fits();
+        el.style.wordBreak='normal';
+        const fallback=fits();
+        return normal && fallback && getComputedStyle(el).textAlign==='center' && el.querySelectorAll('.term').length>1;
+      });
+      assert.ok(ok,key+' '+width);
+      if(key==='face')assert.ok(await p.locator('.caption .term').evaluateAll(els=>els.some(e=>e.textContent.includes('ようすが'))));
+      if(key==='stretch')assert.equal(await p.locator('.caption ruby').first().evaluate(el=>el.firstChild.data),'身長');
+      await tap('#cardPanel .dismiss');
+    }
+    await p.goto(base+'?stage=uterus');
+    for(const key of ['cord','placenta','uterus','water']){
+      await tap('.lens[data-key="'+key+'"]');
+      if(key==='uterus')await tap('#more');
+      await tap('#details');
+      await rubyCheck('#cardPanel');
+      assert.ok(await p.locator('.caption').evaluate(el=>el.clientHeight<=3*parseFloat(getComputedStyle(el).lineHeight)+2));
+      await tap('#cardPanel .dismiss');
+    }
+    await p.goto(base+'?stage=size');
+    await tap('#peek');
+    for(let i=0;i<4;i++)await tap('#next');
+    await tap('#animals');
+    const a=p.locator('#animalSide input'),h=p.locator('#humanSide input');
+    await tap('[data-id="mouse"]');
+    await a.tap();
+    assert.equal(await a.inputValue(),'1');
+    assert.equal(await h.inputValue(),'4');
+    await capture('compare');
+    assert.equal(await p.locator('.independent').getAttribute('aria-label'),'左と右は べつべつに うごくよ');
+    await tap('[data-topic="navel"]');
+    await h.press('Home');
+    for(const [id,last] of [['mouse',1],['medaka',2],['beluga',0],['orangutan',2]]){
+      await tap('[data-id="'+id+'"]');
+      const names=await p.locator('.stageDots span').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label').replaceAll('\n','')));
+      assert.deepEqual(names,id==='medaka'?['たまごの中に養分','目がはっきり','たまごからかえる']:['受精卵','子宮の中','生まれたあと']);
+      const box=await a.boundingBox();
+      for(const i of [0,1,2,last]){
+        await p.touchscreen.tap(box.x+box.width*(i+.5)/3,box.y+14);
+        assert.equal(await a.inputValue(),String(i));
+        assert.equal(await h.inputValue(),'0');
+        if(i===0){
+          for(const side of ['human','animal']){
+            const fact=await p.locator('#'+side+'Side .pairFact').getAttribute('aria-label');
+            assert.doesNotMatch(fact,/おへそが\s*ある/);
+            if(side==='human'||id!=='medaka')assert.match(fact,/生まれた あと/);
+          }
+        }
+      }
+    }
+    await h.press('End');
+    for(const [id,pos] of Object.entries({mouse:1,medaka:2,beluga:0,orangutan:2})){
+      await tap('[data-id="'+id+'"]');
+      assert.equal(await a.inputValue(),String(pos));
+      assert.equal(await h.inputValue(),'7');
+    }
+    await p.close();
+    console.log(width+'px / 12 cards, readings, fallback wrapping and independent scene taps OK');
+  }
+}
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkReadingAndScenes(browser,base);
     await checkUpdates(browser,base);
     await checkMeters(browser,base);
     await checkAtlas(browser,base);

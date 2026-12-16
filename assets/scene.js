@@ -2,10 +2,10 @@ import { cellArt, embryoArt, fetusArt, babyArt } from './specimens.js';
 import { spark } from './art.js';
 
 export const places = {
-  cord: { x:329,y:126, name:'へそのお', detail:'養分などが通る道。', description:'たい児とたいばんをつなぎます。養分などが届き、いらなくなったものが母親に戻ります。' },
-  placenta: { x:394,y:178, name:'たいばん', detail:'養分などをやりとりするところ。', description:'子宮のかべにあります。母親から養分などを受けとり、いらなくなったものを母親に渡します。' },
-  water: { x:164,y:151, name:'羊水', detail:'たい児のまわりの液体。', description:'たい児は羊水にうかんでいます。外からの力をやわらげ、たい児を守ります。' },
-  uterus: { x:177,y:285, name:'子宮', detail:'たい児が育つところ。', description:'母親の体の中にあり、たい児はここで育ちます。中には羊水があります。' }
+  cord: { x:329,y:126, name:'へそのお', detail:'養分などが通る道。', description:'たい児と たいばんを つなぎます。 養分などが 届き、 いらなくなったものが 母親に 戻ります。' },
+  placenta: { x:394,y:178, name:'たいばん', detail:'養分などをやりとりするところ。', description:'子宮のかべに あります。 母親から 養分などを 受けとり、 いらなくなったものを 母親に 渡します。' },
+  water: { x:164,y:151, name:'羊水', detail:'たい児のまわりの液体。', description:'たい児は 羊水に うかんでいます。 外からの力を やわらげ、 たい児を 守ります。' },
+  uterus: { x:177,y:285, name:'子宮', detail:'たい児が育つところ。', description:'母親の体の中に あり、 たい児は ここで 育ちます。 中には 羊水が あります。' }
 };
 
 const mother = `<g id="mother">
