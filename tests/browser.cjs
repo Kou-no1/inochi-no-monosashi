@@ -374,27 +374,37 @@ async function checkBirthExample(browser,base){
 async function checkPaintings(p,scope,count){
   await p.waitForFunction(({scope,count})=>{
     const images=[...document.querySelectorAll(scope+' .painted img')];
-    return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length+document.querySelectorAll(scope+" .painted svg").length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
+    return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
       img.naturalHeight===1024 && img.alt.includes('想像図') && img.loading==='lazy');
   },{scope,count});
-  const credits=await p.locator(scope+' .painted').evaluateAll(frames=>frames.map(frame=>[
-    !!frame.querySelector('svg'),frame.nextElementSibling.textContent
-  ]));
-  assert.equal(credits.length,count);
-  for(const [svg,label] of credits)assert.equal(label,svg?'模式図':'AIで作った想像図');
+  const credits=await p.locator(scope+' .aiCredit').allTextContents();
+  assert.deepEqual(credits,Array(count).fill('AIで作った想像図'));
 }
 async function checkFallback(browser,base){
   const p=await browser.newPage({serviceWorkers:'block'});
+  await p.route('**/illust/week{16,20}.webp',r=>r.fulfill({status:404}));
   await p.route('**/illust/egg.webp',r=>r.fulfill({status:404}));
   await p.route('**/illust/parts.webp',r=>r.fulfill({contentType:'image/webp',body:'broken'}));
   await p.goto(base+'?view=teacher');
   await p.locator('#teacherBook').click();
-  await p.waitForFunction(()=>document.querySelectorAll('.tile .specimenArt:not(.painted) svg').length===5);
-  await checkPaintings(p,'#atlas',7);
-  for(const key of ['egg','water']){
+  await p.waitForFunction(()=>document.querySelectorAll('.tile .specimenArt:not(.painted) svg').length===7);
+  await checkPaintings(p,'#atlas',5);
+  for(const key of ['egg','water','face','stretch']){
     await p.locator('[data-card="'+key+'"]').click();
     await p.locator('#cardPanel .specimenArt svg').waitFor();
     assert.equal(await p.locator('#cardPanel .aiCredit').count(),0);
+    if(key==='face'||key==='stretch'){
+      const attached=await p.locator('#cardPanel .specimenArt svg').evaluate(svg=>{
+        const child=svg.querySelector('.head-down');
+        const cord=svg.querySelector('[id$="cordLine"]');
+        const placenta=svg.querySelector('[id$="placenta"] path');
+        const belly=new DOMPoint(86,158).matrixTransform(child.getCTM());
+        const end=cord.getPointAtLength(cord.getTotalLength()).matrixTransform(cord.getCTM());
+        const origin=cord.getPointAtLength(0).matrixTransform(cord.getCTM()).matrixTransform(placenta.getCTM().inverse());
+        return child.getCTM().d<0 && Math.hypot(belly.x-end.x,belly.y-end.y)<.01 && placenta.isPointInFill(origin);
+      });
+      assert.ok(attached,key);
+    }
     await p.locator('#cardPanel .dismiss').click();
   }
   await p.close();
@@ -412,13 +422,13 @@ async function checkCachedArt(browser,base){
   await p.locator('#adults').click();
   await p.locator('#teacherBook').click();
   await checkPaintings(p,'#atlas',12);
-  assert.equal(requests.size,7);
+  assert.equal(requests.size,9);
   await p.context().setOffline(true);
   await p.goto(base+'?view=teacher');
   await p.locator('#teacherBook').click();
   await checkPaintings(p,'#atlas',12);
   await p.close();
-  console.log('No art fetch before atlas. All 7 cached on demand and usable offline');
+  console.log('No art fetch before atlas. All 9 cached on demand and usable offline');
 }
 async function checkAtlas(browser,base){
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
@@ -428,7 +438,7 @@ async function checkAtlas(browser,base){
   const saved=()=>p.evaluate(k=>localStorage.getItem(k),storageKey);
   await p.goto(base);
   await tap('#adults');
-  assert.match(await value(p,'#guide'),/図鑑の16週・20週[^。]*模式図/);
+  assert.match(await value(p,'#guide'),/図鑑の16週・20週[^。]*AIで作った想像図/);
   await tap('#teacherBook');
   for(const [width,height] of sizes){
     await p.setViewportSize({width,height});
@@ -479,18 +489,11 @@ async function checkAtlas(browser,base){
     assert.ok(await p.locator('#cardPanel .specimenArt').isVisible());
     assert.doesNotMatch(await value(p,'#cardPanel'),/写真|準備中/);
     if(id==='face'||id==='stretch'){
-      assert.equal(await value(p,'#cardPanel .aiCredit'),'模式図');
-      assert.equal(await value(p,'[data-card="'+id+'"] .aiCredit'),'模式図');
-      const attached=await p.locator('#cardPanel .painted svg').evaluate(svg=>{
-        const child=svg.querySelector('.head-down');
-        const cord=svg.querySelector('[id$="cordLine"]');
-        const placenta=svg.querySelector('[id$="placenta"] path');
-        const belly=new DOMPoint(86,158).matrixTransform(child.getCTM());
-        const end=cord.getPointAtLength(cord.getTotalLength()).matrixTransform(cord.getCTM());
-        const origin=cord.getPointAtLength(0).matrixTransform(cord.getCTM()).matrixTransform(placenta.getCTM().inverse());
-        return child.getCTM().d<0 && Math.hypot(belly.x-end.x,belly.y-end.y)<.01 && placenta.isPointInFill(origin);
-      });
-      assert.ok(attached,id);
+      const file=id==='face'?'week16.webp':'week20.webp';
+      for(const scope of ['#cardPanel','[data-card="'+id+'"]']){
+        assert.equal(await value(p,scope+' .aiCredit'),'AIで作った想像図');
+        assert.ok((await p.locator(scope+' .painted img').getAttribute('src')).endsWith('/'+file));
+      }
       await screenshot(p,'card-'+id);
     }
     assert.ok(await p.locator('#cardPanel .caption').evaluate(el=>el.clientHeight<=2*parseFloat(getComputedStyle(el).lineHeight)+2),id);
@@ -578,7 +581,8 @@ async function checkUpdates(browser,base){
     await open();
     await update('8',[3,3,2]);
     await update('9',[4,4,3]);
-    console.log('v6 → simulated v7 → simulated v8 → v9: one reload per tab per update, no waiting worker');
+    await update('10',[5,5,4]);
+    console.log('v6 → simulated v7 → simulated v8 → simulated v9 → v10: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -698,8 +702,35 @@ async function checkReadingAndScenes(browser,base){
   }
 }
 
+async function checkNaming(browser,base){
+  for(const [width,height] of [[740,360],[390,844]]){
+    const p=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+    observe(p);
+    await p.goto(base+'?stage=uterus');
+    for(const key of ['cord','placenta','water'])await p.locator('.lens[data-key="'+key+'"]').tap();
+    await p.locator('#understand').waitFor();
+    if(shots){
+      fs.mkdirSync(shots,{recursive:true});
+      await p.screenshot({path:path.join(shots,`naming-${width}x${height}.png`),animations:'disabled'});
+    }
+    for(const fallback of [false,true]){
+      const fits=await p.locator('#naming').evaluate((el,fallback)=>{
+        if(fallback)el.style.wordBreak='normal';
+        const terms=[...el.querySelectorAll('.term')];
+        const dialog=el.closest('dialog');
+        return terms.some(t=>t.textContent.endsWith('という。')) &&
+          terms.every(t=>t.getClientRects().length===1 && t.offsetHeight<=parseFloat(getComputedStyle(el).lineHeight)+1) &&
+          el.scrollWidth<=el.clientWidth && dialog.scrollHeight<=dialog.clientHeight;
+      },fallback);
+      assert.ok(fits,'naming '+width+' fallback='+fallback);
+    }
+    await p.close();
+  }
+  console.log('Naming phrases and fallback OK at 740x360 and 390x844');
+}
+
 async function checkLandscape(browser,base){
-  for(const [width,height] of [[844,390],[740,360],[932,430]]){
+  for(const [width,height] of [[844,340],[740,330],[844,390],[740,360],[932,430]]){
     const p=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
     observe(p);
     await p.goto(base+'?stage=size');
@@ -804,6 +835,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkNaming(browser,base);
     await checkLandscape(browser,base);
     await checkReadingAndScenes(browser,base);
     await checkUpdates(browser,base);

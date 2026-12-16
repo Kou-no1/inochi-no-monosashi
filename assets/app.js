@@ -40,7 +40,7 @@ const reading = {
 };
 const terms = new RegExp(Object.keys(reading).sort((a,b)=>b.length-a.length).join('|'),'g');
 const keys = Object.keys(places);
-const naming = '子宮の中で育つ子どもを「たい児」という。たい児は「へそのお」を通して、養分などをもらっている。';
+const naming = '子宮の中で 育つ 子どもを 「たい児」という。 たい児は 「へそのお」を 通して、 養分などを もらっている。';
 let atlas, draggingDial=false;
 let stops, comparisons, week=0, started=false, sound=false, current='', selected='', resume=null;
 let found=new Set(), audio=null, presentation=false, spoken='';
@@ -55,8 +55,8 @@ function label(node,text) {
     const narrow=kana.length>term.length*2?' class="longReading"':'';
     return `<ruby${narrow}>${term}<rt aria-hidden="true">${kana}</rt></ruby>`;
   });
-  // Caption spaces mark safe wrap opportunities even without auto-phrase.
-  const markup=node.matches('.caption')
+  // Spaces in captions and the discovery dialog mark safe wrap opportunities even without auto-phrase.
+  const markup=node.matches('.caption,#naming')
     ?safe.split(' ').map(part=>`<span class="term">${annotate(part)}</span>`).join('<wbr>')
     :annotate(safe);
   node.innerHTML=node.matches('button,.phaseLabel')?`<span>${markup}</span>`:markup;
@@ -421,7 +421,6 @@ async function boot(){
     intro(); $('peek').focus({preventScroll:true});
   };
   label($('naming'),naming);
-  $('naming').innerHTML=$('naming').innerHTML.replace(/「[^」]+」/gu,word=>'<span class="term">'+word+'</span>');
   enableDial(); enableLoupe(); setupPlaces();
   let earlier='';
   const openCompare=animalMode($('animalMode'),animals,stops,label,

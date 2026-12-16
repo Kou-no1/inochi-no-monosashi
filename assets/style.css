@@ -345,7 +345,7 @@ body:has(dialog[open]){overflow:hidden}
 }
 
 .term{white-space:nowrap}
-#naming{line-break:strict;text-wrap:pretty}
+#naming{line-break:strict;word-break:auto-phrase;text-wrap:balance}
 .finding>svg{width:27px;height:27px}
 .pairCard input:focus-visible{outline-offset:-4px;border-radius:12px}
 .pace{margin-top:4px}
@@ -388,7 +388,7 @@ body:has(dialog[open]){overflow:hidden}
 #cardPanel article{padding:12px 16px 18px;text-align:center;display:grid;justify-items:center;gap:10px}
 #cardPanel .specimenArt{width:100%;height:min(32svh,290px)}
 #cardPanel .caption{width:100%;font-size:clamp(14px,4.2vw,17px);line-height:2.18;text-align:center;word-break:auto-phrase;text-wrap:balance}
-#cardPanel .caption .term{display:inline-block}
+#naming .term,#cardPanel .caption .term{display:inline-block}
 :is(#atlas,#cardPanel) ruby{ruby-align:center;ruby-overhang:auto}
 :is(#atlas,#cardPanel) .longReading rt{font-size:.4em}
 .measurements{font-size:20px}
@@ -559,6 +559,25 @@ body:has(dialog[open]){overflow:hidden}
     #weightText{white-space:nowrap}
     #weight .meter{margin:0;flex:1}
     #play #notes{padding-block:0 2px;gap:2px}
+  }
+
+  #understand{padding:12px 18px;width:min(540px,92vw)}
+  #understand h2{font-size:24px;display:inline-block;vertical-align:middle}
+  #understand [data-icon=shine]{font-size:22px;vertical-align:middle}
+  #understand p{font-size:18px;margin:6px 0 12px}
+
+  @media(max-height:360px){
+    #page:has(#controls:not([hidden])){
+      padding-top:env(safe-area-inset-top);padding-bottom:max(6px,env(safe-area-inset-bottom));
+    }
+    #page:has(#controls:not([hidden])) header{min-height:51px}
+    main:has(#controls:not([hidden])){row-gap:0}
+    #headline #event{font-size:16px;min-height:0;line-height:1.55}
+    #headline #week{font-size:14px;line-height:1.4;padding-block:0}
+    #play #notes #measures{min-height:18px;line-height:1.25;font-size:14px}
+    #play #notes{gap:1px;padding-block:0 1px}
+    #controls .ends{line-height:1.1}
+    #rail,#dial{height:48px}
   }
 
   /* Keep the settings accessible beside the comparison heading. */
