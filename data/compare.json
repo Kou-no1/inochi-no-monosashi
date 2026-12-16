@@ -1,0 +1,11 @@
+[
+  { "id": "dot",    "name": "えんぴつの点",       "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "rice",   "name": "米つぶ",             "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "eraser", "name": "消しゴム",           "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "pencil", "name": "えんぴつ",           "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "ruler",  "name": "ものさし",           "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "line",   "name": "テープの線",         "lengthMm": null, "measuredBy": "", "checked": false },
+  { "id": "coin",   "name": "硬貨",               "weightG":  null, "measuredBy": "", "checked": false },
+  { "id": "egg",    "name": "にわとりの卵",       "weightG":  null, "measuredBy": "", "checked": false },
+  { "id": "bottle", "name": "水を入れたボトル",   "weightG":  null, "measuredBy": "", "checked": false }
+]

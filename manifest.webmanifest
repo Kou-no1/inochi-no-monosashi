@@ -1,0 +1,6 @@
+{
+  "id":"./","scope":"./","start_url":"./","lang":"ja",
+  "name":"いのちのものさし","short_name":"いのちのものさし",
+  "background_color":"#fffcf3","theme_color":"#fffcf3","display":"standalone",
+  "icons":[{"src":"./assets/mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}
