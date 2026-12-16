@@ -60,13 +60,14 @@ test('どの時点でも静止画で学べて、養分と戻る粒は逆方向',
     if(f.lengthMM===null)assert.doesNotMatch(html,/id="ruler"/);
   }
 });
-test('動物4種とメダカの成長3場面を用意し、観察例に出典を持つ',()=>{
+test('動物4種とメダカの成長3場面を用意し、児童の発言を期間に使わない',()=>{
   assert.deepEqual(animals.map(p=>p.id),['medaka','mouse','beluga','orangutan']);
   for(const p of animals){
     assert.ok(p.source && p.checked===true);
     assert.ok(p.food && p.place && p.navel && animalArt(p.id));
   }
-  assert.equal(animals[0].exampleWeeks,1);
+  assert.ok(!Object.hasOwn(animals[0],'exampleWeeks'));
+  assert.doesNotMatch(read('assets/animals.js'), /exampleWeeks|かえるまで|週間/);
   for(const phase of ['egg','eye','fry'])assert.ok(animalArt('medaka-'+phase));
 });
 test('画面文言・素材の棚卸し。過程の描写、個人入力、実写、外部取得なし',()=>{

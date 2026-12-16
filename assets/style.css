@@ -323,6 +323,8 @@ body:has(dialog[open]){overflow:hidden}
 .finding>svg{width:27px;height:27px}
 .pairCard input:focus-visible{outline-offset:-4px;border-radius:12px}
 .pace{margin-top:4px}
+#animalSide .pace[hidden]+.pairFact{margin-top:auto}
+.pairCard:has(input[hidden]) .pairFact{margin-top:auto}
 .choices button:hover,.topics button:hover:not([aria-pressed=true]),.finding:hover:not(.done){background:#e1f4eb}
 .insight{border-radius:16px;background:#fffcf3e6}
 @media(max-width:385px){.finding>svg{width:21px;height:21px}}

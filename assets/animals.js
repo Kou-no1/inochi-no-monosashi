@@ -1,6 +1,6 @@
 import { animalArt } from './animal-art.js';
 import { babyArt, embryoArt, cellArt, fetusArt } from './specimens.js';
-import { frameAt, verified } from './time-scale.js';
+import { frameAt } from './time-scale.js';
 import { icon } from './art.js';
 
 const topics = [['place','育つ場所'],['food','養分'],['navel','おへそ']];
@@ -73,11 +73,9 @@ export function animalMode(root,animals,stops,label,say,exit){
     const last=frameAt(stops,[],stops.at(-1).week);
     const humanCaption=f.weekText+' '+stage.events[0];
     const [drawing,caption]=fishPhases[fishStep];
-    const example=fish && verified(animal) && Number.isFinite(animal.exampleWeeks)
-      ? 'かえるまで 約'+animal.exampleWeeks+'週間（例）':'';
     const duration=fish&&last.weekText?'生まれるまで '+last.weekText:'';
     showStage('human',humanDrawing(stage.id,f.figureHeight),humanCaption,duration,fish);
-    showStage('animal',otherDrawing(fish?drawing:animal.id),caption,example,fish);
+    showStage('animal',otherDrawing(fish?drawing:animal.id),caption,'',fish);
     const note=fish?fishConclusions[topic]:
       topic==='navel'?'おへそは、へそのおが ついていた あとだよ。':
       topic==='place' && animal.id==='beluga'?animal.note:
@@ -86,7 +84,7 @@ export function animalMode(root,animals,stops,label,say,exit){
     root.querySelectorAll('.choices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===animal.id));
     root.querySelectorAll('.topics button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===topic));
     say(what==='human'?'人。'+humanCaption:what==='fish'?'メダカ。'+caption:
-      ['人と'+animal.name,topics.find(x=>x[0]===topic)[1],note,duration,example].filter(Boolean).join('。'));
+      ['人と'+animal.name,topics.find(x=>x[0]===topic)[1],note,duration].filter(Boolean).join('。'));
   }
   for(const row of animals){
     const btn=document.createElement('button');

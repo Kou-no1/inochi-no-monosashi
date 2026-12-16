@@ -63,9 +63,25 @@ async function checkView(browser,base,width,height){
   for (const [w,h,g] of rows){
     await click('#next');
     assert.equal(await value(p,'#week'),'約'+w+'週');
-    assert.equal(await value(p,'#length'),h===null?'':'大きさ 約'+h+'cm');
+    assert.equal(await value(p,'#length'),h===null?'':(w>=16?'体をのばすと 約':'大きさ 約')+h+'cm');
     assert.equal(await value(p,'#weightText'),g===null?'':'重さ 約'+g+'g');
     await layout(p,'step'+w,width>=390);
+    if(h!==null){
+      const ruler=await p.evaluate(()=>{
+        const marks=[...document.querySelectorAll('#ruler line')];
+        const positions=marks.map(m=>m.getBoundingClientRect().top);
+        const span=document.querySelector('#ruler path').getBoundingClientRect().height;
+        return {gaps:positions.slice(1).map((y,i)=>positions[i]-y),span,
+          label:document.querySelector('#ruler tspan').textContent};
+      });
+      assert.match(ruler.label,/^[0-9.]+(mm|cm)$/);
+      const mm=parseFloat(ruler.label)*(ruler.label.endsWith('cm')?10:1);
+      assert.ok(ruler.gaps.length);
+      for(const gap of ruler.gaps){
+        assert.ok(gap>=8, width+'px / week '+w+' gap '+gap);
+        assert.ok(Math.abs(gap/ruler.span*h*10-mm)<.001, JSON.stringify(ruler));
+      }
+    }
     if(w===4)await screenshot(p,'03-heart');
     if(w===24){
       await screenshot(p,'04-window');
@@ -89,6 +105,8 @@ async function checkView(browser,base,width,height){
   await screenshot(p,'07-birth');
   await click('#animals');
   await layout(p,'compare',width>=390);
+  assert.ok(await hidden(p,'#animalSide .pace'));
+  assert.doesNotMatch(await value(p,'#animalSide'),/[0-9０-９]+(日|週)/);
   await p.locator('#humanSide input').press('Home');
   await p.locator('#humanSide input').press('ArrowRight');
   await p.locator('#animalSide input').press('ArrowRight');
@@ -220,9 +238,9 @@ async function checkScale(browser,base){
       if(!f.comparison)continue;
       const height=document.querySelector('#comparisonArt').getBoundingClientRect().height;
       const figure=document.querySelector('#specimen>g').getScreenCTM().d*240;
-      const marks=document.querySelector('#ruler path[stroke="#816329"]');
-      const gap=Number(marks.getAttribute('d').match(/M0 -([\d.]+)h/)[1])*marks.getScreenCTM().d;
-      out.push([Math.abs(height/figure-f.comparison.lengthMm/f.lengthMM),Math.abs(gap*10/figure-f.unitMM/f.lengthMM)]);
+      const [a,b]=document.querySelectorAll('#ruler line');
+      const gap=a.getBoundingClientRect().top-b.getBoundingClientRect().top;
+      out.push([Math.abs(height/figure-f.comparison.lengthMm/f.lengthMM),Math.abs(gap/figure-f.unitMM/f.lengthMM)]);
     }
     return out;
   });

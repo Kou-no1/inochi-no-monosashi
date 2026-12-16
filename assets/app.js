@@ -86,7 +86,8 @@ function syncRail(valueText){
 }
 function measure(f) {
   $('measures').hidden=!(f.lengthText||f.massRatio!==null||f.comparison);
-  $('length').textContent=f.lengthText?'大きさ '+f.lengthText:'';
+  const prefix=['face','stretch','move','full'].includes(f.stage.id)?'体をのばすと ':'大きさ ';
+  $('length').textContent=f.lengthText?prefix+f.lengthText:'';
   $('compare').textContent=f.comparison?'くらべるもの　'+f.comparison.name:'';
   $('weight').hidden=f.massRatio===null;
   $('weightText').textContent=f.massRatio===null?'':(f.weightText?'重さ '+f.weightText:'重さ');
@@ -202,7 +203,7 @@ function paint() {
   measure(f);
   const details=selected&&inspect?places[selected].name+'。'+places[selected].detail:
     inspect?question():end?'大きさは 一人一人 ちがうよ。':'';
-  current=[f.weekText,title,f.lengthText,f.weightText,details,$('bridge').getAttribute('aria-label')].filter(Boolean).join('。');
+  current=[f.weekText,title,$('length').textContent,f.weightText,details,$('bridge').getAttribute('aria-label')].filter(Boolean).join('。');
   syncRail([f.weekText,title].filter(Boolean).join(' '));
   speak(current);
 }

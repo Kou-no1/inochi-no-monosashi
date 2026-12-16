@@ -20,7 +20,7 @@ const mother = `<g id="mother">
  </g>
  <circle cx="89" cy="212" r="21" fill="#fffbf2" opacity=".8"/>
  <circle cx="89" cy="212" r="16" stroke="#f48d79" stroke-width="3" fill="#ffdecd"/>
- <path d="M89 221Q73 211 82 206Q86 204 89 209Q92 204 96 206Q105 211 89 221" fill="#e97a68"/>
+ <circle cx="89" cy="212" r="7" fill="#c96b54"/>
 </g>`;
 const windowArt = `
  <defs>
@@ -79,19 +79,19 @@ function compareArt(id,h) {
 }
 function rulerArt(f,base) {
   if (f.tickGap === null) return '';
-  const distance = f.tickGap / 10;
+  const distance = f.tickGap;
   let lines = '';
   const extent = Math.min(225,base-28);
   for (let i=0; i*distance<=extent; i++) {
-    lines += `M0 ${-i*distance}h${i%10===0?20:i%5===0?13:7}`;
+    lines += `<line x1="0" x2="20" y1="${-i*distance}" y2="${-i*distance}"/>`;
   }
   const item = f.comparison;
-  const unit = f.lengthText ? `<text fill="#285f58" x="9" y="22" font-size="15" text-anchor="middle">一目もり<tspan x="9" dy="18">${f.unitMM>=100?f.unitMM/100+"cm":Number((f.unitMM/10).toPrecision(3))+"mm"}</tspan></text>` : '';
+  const unit = f.lengthText ? `<text fill="#285f58" x="9" y="22" font-size="15" text-anchor="middle">一目もり<tspan x="9" dy="18">${f.unitMM>=10?f.unitMM/10+"cm":f.unitMM+"mm"}</tspan></text>` : '';
   return `<g id="ruler" transform="translate(439 ${base})">
     <path d="M-69 0H0 M-69 ${-f.figureHeight}H0" stroke="#386961" stroke-width="1.6" stroke-dasharray="4 3"/>
     <path d="M-3 ${-f.figureHeight}h27M-3 0h27" stroke="#386961" stroke-width="4"/>
     <rect y="${-extent-2}" x="-2" width="24" height="${extent+4}" rx="3" fill="#ffdd8c"/>
-    <path d="${lines}" fill="none" stroke="#816329" stroke-width="1.6"/>${unit}
+    <g stroke="#765324" stroke-width="3">${lines}</g>${unit}
     ${item ? `<g id="comparisonArt" transform="translate(-388 ${-f.comparisonHeight})">${compareArt(item.id,f.comparisonHeight)}</g>` : ''}
     </g>`;
 }
