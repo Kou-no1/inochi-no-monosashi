@@ -4,17 +4,18 @@ import { frameAt } from './time-scale.js';
 import { icon } from './art.js';
 
 const topics = [['place','育つ場所'],['food','養分'],['navel','おへそ']];
+// Drawing, selected caption, and short label for each point.
 const fishPhases = [
-  ['medaka-egg','たまごの中に 養分'],
-  ['medaka-eye','目が はっきり'],
-  ['medaka-fry','たまごから かえる']
+  ['medaka-egg','たまごの中に 養分','たまごの\n中に\n養分'],
+  ['medaka-eye','目が はっきり','目が\nはっきり'],
+  ['medaka-fry','たまごから かえる','たまご\nから\nかえる']
 ];
 // The sliders index stages independently. No animal ages are inferred.
 export function animalStages(id){
   return id==='medaka'?fishPhases:[
-    ['cell','受精卵'],
-    [id+'-womb','子宮の中で 育つ'],
-    [id,'生まれた あと']
+    ['cell','受精卵','受精卵'],
+    [id+'-womb','子宮の中で 育つ','子宮の中'],
+    [id,'生まれた あと','生まれた\nあと']
   ];
 }
 const fishConclusions = {
@@ -41,7 +42,10 @@ function side(key){
   return `<div class="pairCard" id="${key}Side">
    <h3></h3><div class="pairArt"></div>
    <div class="phaseLabel"></div>
-   <input type="range" min="0" step="1">
+   <div class="stageControl">
+     <input type="range" min="0" step="1">
+     ${key==='animal'?'<div class="stageDots" aria-hidden="true"><span></span><span></span><span></span></div>':''}
+   </div>
    <p class="pace"></p><div class="pairFact"></div>
   </div>`;
 }
@@ -56,11 +60,13 @@ export function animalMode(root,animals,stops,label,say,exit){
    <div class="choices" role="group" aria-label="人とくらべる動物"></div>
    <div class="topics" role="group" aria-label="何をくらべる？"></div>
    <div class="pair">${side('human')}${side('animal')}</div>
+   <p class="independent"></p>
    <p class="insight" aria-live="polite"></p>`;
   const q=s=>root.querySelector(s);
   const h=q('#humanSide input'), a=q('#animalSide input');
   const title=q('#compareHeading');
   label(title,'動物とくらべる');
+  label(q('.independent'),'左と右は べつべつに うごくよ');
   h.max=stops.length-1;
   function showStage(side, image, title, time='') {
     const card=q('#'+side+'Side');
@@ -73,7 +79,9 @@ export function animalMode(root,animals,stops,label,say,exit){
     const subject=side==='human'?human:animal;
     range.setAttribute('aria-label',subject.name+'の育ち');
     label(card.querySelector('h3'),subject.name);
-    label(card.querySelector('.pairFact'),subject[topic]);
+    const beforeBirth=side==='human'?stops[humanStep].id!=='birth':animal.id!=='medaka' && range.value!==range.max;
+    label(card.querySelector('.pairFact'),topic==='navel' && beforeBirth
+      ?'生まれた あとに おへそが 見えるよ':subject[topic]);
   }
   function paint(what='topic'){
     const fish=animal.id==='medaka';
@@ -85,6 +93,10 @@ export function animalMode(root,animals,stops,label,say,exit){
     const step=positions.get(animal.id)??0;
     a.max=phases.length-1;
     a.value=step;
+    q('.stageDots').querySelectorAll('span').forEach((mark,i)=>{
+      mark.classList.toggle('current',step===i);
+      label(mark,phases[i][2]);
+    });
     const [drawing,caption]=phases[step];
     const duration=last.weekText?'生まれるまで '+last.weekText:'';
     showStage('human',humanDrawing(stage.id,f.figureHeight),humanCaption,duration);

@@ -301,8 +301,8 @@ body:has(dialog[open]){overflow:hidden}
 .insight{font-size:20px;text-align:center;line-height:2}
 @media (min-width:721px) and (max-height:820px) {
   #animalMode{gap:6px;padding-block:6px}
-  .pairCard{padding:8px}
-  .pairArt{height:17svh}
+  .pairCard{padding:4px 8px}
+  .pairArt{height:14svh}
   .pairCard h3,.pairFact{font-size:19px}
 }
 @media(max-width:920px){
@@ -321,11 +321,11 @@ body:has(dialog[open]){overflow:hidden}
   .topics button{font-size:16px}
   .pairCard{border-radius:19px;padding:8px 3px}
   .pairCard h3{font-size:17px}
-  .pairArt{height:min(32vw,19svh)}
+  .pairArt{height:min(32vw,16svh)}
   .phaseLabel{font-size:clamp(12px,3.3vw,16px)}
   .pairCard input{width:78%}
   .pace{font-size:clamp(11px,2.96vw,14px)}
-  .pairFact{font-size:clamp(12px,3.45vw,17px);padding:5px 1px}
+  .pairFact{font-size:clamp(12px,3.45vw,17px);padding:5px 1px;min-height:calc(3.7em + 10px);align-content:center}
   .insight{font-size:clamp(14px,3.8vw,20px)}
 }
 @media(max-width:375px){
@@ -387,7 +387,10 @@ body:has(dialog[open]){overflow:hidden}
 .summary{background:#ffefbd;margin-top:16px;padding:10px 14px;border-radius:16px;font-size:17px;line-height:1.9}
 #cardPanel article{padding:12px 16px 18px;text-align:center;display:grid;justify-items:center;gap:10px}
 #cardPanel .specimenArt{width:100%;height:min(32svh,290px)}
-#cardPanel .caption{font-size:17px;line-height:1.95;text-align:left;text-wrap:balance;overflow-wrap:anywhere}
+#cardPanel .caption{width:100%;font-size:clamp(14px,4.2vw,17px);line-height:2.18;text-align:center;word-break:auto-phrase;text-wrap:balance}
+#cardPanel .caption .term{display:inline-block}
+:is(#atlas,#cardPanel) ruby{ruby-align:center;ruby-overhang:auto}
+:is(#atlas,#cardPanel) .longReading rt{font-size:.4em}
 .measurements{font-size:20px}
 .transport{display:grid;gap:6px;width:100%;font-size:14px;line-height:1.85}
 .transport p{border-radius:14px;padding:5px;text-wrap:balance}
@@ -450,4 +453,24 @@ body:has(dialog[open]){overflow:hidden}
   .shelf:last-of-type .painted{height:48px}
   .tileName{line-height:1.65}
   .shelf{gap:6px}
+}
+
+/* The animal track represents three scenes, independent of elapsed weeks. */
+.stageControl{position:relative;width:100%;height:48px;flex:none}
+#animalSide .stageControl{height:86px}
+#animalSide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;appearance:none}
+#animalSide input::-webkit-slider-thumb{appearance:none;width:33.333%;height:48px;scale:1}
+#animalSide input::-moz-range-thumb{width:33.333%;height:48px;border:0}
+#animalSide .stageControl:has(:focus-visible){outline:3px solid #7256bb;border-radius:10px}
+.stageDots{display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(10px,3vw,12px);line-height:1.55;white-space:pre-line}
+.stageDots::before{content:"";position:absolute;top:12px;inset-inline:16.666%;border-top:3px dotted #ad8456}
+.stageDots>span{position:relative}
+.stageDots>span::before{content:"";display:block;margin:5px auto 7px;width:12px;height:12px;border:2px solid #a57030;background:white;border-radius:50%}
+.stageDots>.current{color:#87400b;font-weight:900}
+.stageDots>.current::before{background:#b85810;border-color:white;box-shadow:0 0 0 3px #d87b2a;scale:1.1}
+.independent{background:#fffdf5ed;align-self:center;border-radius:16px;padding-inline:14px;text-align:center;line-height:2;font-size:clamp(14px,3.7vw,18px);color:var(--green)}
+@media(min-width:721px){
+  .stageDots{white-space:normal;font-size:clamp(11px,1.45vw,14px)}
+  #animalMode{gap:6px;padding-block:4px}
+  #animalSide .stageControl{height:64px}
 }
