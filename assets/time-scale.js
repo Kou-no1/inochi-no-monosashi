@@ -35,17 +35,12 @@ function bounded(stops, value) {
   return Number.isFinite(value) ? Math.min(stops.at(-1).week, Math.max(first, value)) : first;
 }
 
-// 一度の前進で通り過ぎないようにする。指を離すまでの保持は操作側で行う。
-export function snapWeek(stops, from, target, reduced = false) {
-  const current = bounded(stops, from);
-  const goal = Number.isFinite(target) ? bounded(stops, target) : current;
-  if (goal > current) {
-    const next = stops.find(row => row.week > current).week;
-    return reduced ? next : Math.min(goal, next);
-  }
-  if (!reduced || goal === current) return goal;
-  const previous = stops.filter(row => row.week < current);
-  return previous.reduce((a, b) => Math.abs(a.week - goal) < Math.abs(b.week - goal) ? a : b).week;
+// ドラッグ中は通過した節目に引き戻さない。離した位置の近くにある節目だけを選ぶ。
+export function snapWeek(stops, target, radius = 0) {
+  const goal = bounded(stops, target);
+  const nearest = stops.reduce((a,b) =>
+    Math.abs(a.week-goal) <= Math.abs(b.week-goal) ? a : b);
+  return Math.abs(nearest.week-goal) <= radius ? nearest.week : Math.round(goal*4)/4;
 }
 
 // ここでの高さは SVG の構図だけを決める。欠測値を cm や g に置き換えない。

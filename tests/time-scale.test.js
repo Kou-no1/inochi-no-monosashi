@@ -66,25 +66,21 @@ test('欠損・重複・週の逆転を検知し、教科書による追加の�
     assert.deepEqual(activeStops(extra.with(4, { ...hair, ...patch })), points);
   }
   const middle = mock('middle', 16, null, null);
-  assert.equal(snapWeek(activeStops(points.toSpliced(3, 0, middle)), 8, 38), 16);
+  assert.equal(snapWeek(activeStops(points.toSpliced(3, 0, middle)), 15.75, .5), 16);
 });
 
-test('前進は最初の点で止まる。逆方向は自由。動き軽減時は段階移動', () => {
-  assert.equal(snapWeek(points, 0, 3.75), 3.75);
-  assert.equal(snapWeek(points, 3.75, 38), 4);
-  assert.equal(snapWeek(points, 4, 38), 8);
-  assert.equal(snapWeek(points, 8, 38), 24);
-  assert.equal(snapWeek(points, 24, 99), 38);
-  assert.equal(snapWeek(points, 38, 38), 38);
-  assert.equal(snapWeek(points, 38, 6.25), 6.25);
-  assert.equal(snapWeek(points, 6, -1), 0);
-  assert.equal(snapWeek(points, 8, NaN), 8);
-  for (let i = 1; i < points.length; i++) {
-    const from = points[i - 1].week, to = points[i].week;
-    assert.equal(snapWeek(points, from, from + 1, true), to);
-    assert.equal(snapWeek(points, to, to - 1, true), from);
+test('前後どちらにも一度で複数の節目を通過し、範囲内でのみ吸着する', () => {
+  for(let i=0;i<=152;i++){
+    assert.equal(snapWeek(points,i/4),i/4);
+    assert.equal(snapWeek(points,38-i/4),38-i/4);
   }
-  assert.equal(snapWeek(points, 38, 0, true), 0);
+  assert.equal(snapWeek(points,23.5,.6),24);
+  assert.equal(snapWeek(points,24.5,.6),24);
+  assert.equal(snapWeek(points,23,.6),23);
+  assert.equal(snapWeek(points,99),38);
+  assert.equal(snapWeek(points,-1),0);
+  assert.equal(snapWeek(points,36,Infinity),38);
+  assert.equal(snapWeek(points,5,Infinity),4);
 });
 
 test('段階・点・進み具合を区別し、拡大像から窓に移ったあとは絵が連続的に育つ', () => {

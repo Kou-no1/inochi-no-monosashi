@@ -173,6 +173,43 @@ async function checkView(browser,base,width,height){
   console.log(width+' × '+height+' / 8 stages, discovery view, 4 animals × 3 topics, resume, teacher OK');
   await p.close();
 }
+async function checkContinuousTouch(browser,base){
+  for(const [width,height,reducedMotion] of [[390,844,'no-preference'],[844,340,'no-preference'],[390,844,'reduce']]){
+    const p=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion,serviceWorkers:'block'});
+    observe(p);
+    await p.goto(base);
+    await p.locator('#peek').tap();
+    const session=await p.context().newCDPSession(p);
+    const rail=await p.locator('#rail').boundingBox();
+    const touch=(type,w)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:w==null?[]:[
+      {x:rail.x+rail.width*w/38,y:rail.y+24}
+    ]});
+    const saved=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+    const start=await saved();
+    await touch('touchStart',0);
+    for(const w of [4,5,8,24,38,36,16,0,20.25]){
+      await touch('touchMove',w);
+      await p.waitForFunction(x=>{
+        const box=document.querySelector('#handle').getBoundingClientRect();
+        return Math.abs(box.x+box.width/2-x)<1.1;
+      },rail.x+rail.width*w/38);
+      assert.deepEqual(await saved(),start);
+    }
+    await touch('touchEnd');
+    assert.equal((await saved()).week,20);
+    assert.deepEqual((await saved()).cards,['egg','stretch']);
+    await touch('touchStart',20);
+    await touch('touchMove',38);
+    await touch('touchEnd');
+    assert.equal((await saved()).week,38);
+    await p.reload();
+    await p.locator('#peek').tap();
+    assert.equal(await value(p,'#week'),'約38週');
+    await p.close();
+  }
+  console.log('Continuous touch, reverse, release, card save and resume OK');
+}
+
 async function checkFlow(browser,base){
   const p=await browser.newPage({viewport:{width:1280,height:800}});
   observe(p);
@@ -189,8 +226,10 @@ async function checkFlow(browser,base){
   const rail=await p.locator('#rail').boundingBox();
   await p.mouse.move(rail.x,rail.y+31);await p.mouse.down();
   await p.mouse.move(rail.x+rail.width*.94,rail.y+32,{steps:9});
-  assert.equal(await value(p,'#week'),'約4週');
+  await p.waitForFunction(()=>Number(document.querySelector('#dial').value)>93);
+  await p.mouse.move(rail.x+rail.width*4/38,rail.y+31);
   await p.mouse.up();
+  assert.equal(await value(p,'#week'),'約4週');
   await p.locator('#dial').press('ArrowRight');
   assert.ok(await hidden(p,'#week'));
   assert.equal(await value(p,'#weightText'),'重さ');
@@ -582,7 +621,8 @@ async function checkUpdates(browser,base){
     await update('8',[3,3,2]);
     await update('9',[4,4,3]);
     await update('10',[5,5,4]);
-    console.log('v6 → simulated v7 → simulated v8 → simulated v9 → v10: one reload per tab per update, no waiting worker');
+    await update('11',[6,6,5]);
+    console.log('v6 → simulated v7–v10 → v11: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -835,6 +875,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkContinuousTouch(browser,base);
     await checkNaming(browser,base);
     await checkLandscape(browser,base);
     await checkReadingAndScenes(browser,base);
