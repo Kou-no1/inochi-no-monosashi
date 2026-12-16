@@ -85,6 +85,7 @@ async function checkView(browser,base,width,height){
       }
     }
     if(w===4)await screenshot(p,'03-heart');
+    if(w===16||w===20)await screenshot(p,'dial-'+w);
     if(w===24){
       await screenshot(p,'04-window');
       if(width===390) {
@@ -115,13 +116,22 @@ async function checkView(browser,base,width,height){
   await p.locator('#humanSide input').press('ArrowRight');
   await p.locator('#animalSide input').press('ArrowRight');
   await p.locator('#animalSide input').blur();
-  assert.match(await value(p,'#animalSide .phaseLabel'),/目が/);
+  assert.match(await p.locator('#animalSide .phaseLabel').getAttribute('aria-label'),/目が/);
   assert.match(await p.locator('#humanSide .phaseLabel').getAttribute('aria-label'),/約4週/);
   await screenshot(p,'08-medaka');
   await p.locator('#animalSide input').press('End');
   assert.match(await value(p,'#animalSide .phaseLabel'),/かえる/);
   for(const animal of ['medaka','mouse','beluga','orangutan']){
     await click('[data-id="'+animal+'"]');
+    if(animal!=='medaka'){
+      await click('[data-topic="place"]');
+      await p.locator('#animalSide input').press('Home');
+      await p.locator('#animalSide input').press('ArrowRight');
+      await p.locator('#animalSide input').blur();
+      assert.equal(await p.locator('#animalSide input').getAttribute('aria-valuetext'),'子宮の中で 育つ');
+      assert.doesNotMatch(await value(p,'#animalSide'),/[0-9０-９]+(日|週)/);
+      await screenshot(p,'growth-'+animal);
+    }
     for(const topic of ['place','food','navel']){
       await click('[data-topic="'+topic+'"]');
       await layout(p,animal+topic,width>=390);
@@ -222,6 +232,63 @@ async function checkSilent(browser,base){
   await p.close();
   console.log('Hidden text walkthrough OK');
 }
+async function checkMeters(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block',locale:'ja-JP'});
+  observe(p);
+  await p.goto(base);
+  await p.locator('#peek').click();
+  for(const [width,height] of [...sizes,[360,685],[375,667],[390,730],[412,792]]){
+    await p.setViewportSize({width,height});
+    const result=await p.evaluate(()=>{
+      const dial=document.querySelector('#dial');
+      const geometry=()=>['#rail','#dial','#scene'].flatMap(s=>{
+        const {x,y,width,height}=document.querySelector(s).getBoundingClientRect();
+        return [x,y,width,height];
+      });
+      const start=geometry();
+      let drift=0;
+      for(let i=0;i<=152;i++){
+        dial.value=i/152*100;
+        dial.dispatchEvent(new Event('input'));
+        const current=geometry();
+        drift=Math.max(drift,...current.map((v,j)=>Math.abs(start[j]-v)));
+      }
+      dial.dispatchEvent(new KeyboardEvent('keydown',{key:'Home'}));
+      return {drift,visible:start[5]+start[7]<=innerHeight};
+    });
+    assert.equal(result.drift,0,'dial or scene shifted at '+width+'x'+height);
+    assert.ok(result.visible,'dial cut off at '+width+'x'+height);
+    await p.locator('#animals').click();
+    const animalResult=await p.evaluate(()=>{
+      const h=document.querySelector('#humanSide input'),a=document.querySelector('#animalSide input');
+      const set=(slider,v)=>{slider.value=v;slider.dispatchEvent(new Event('input'))};
+      const ys=new Set();
+      for(const button of document.querySelectorAll('.choices button')){
+        button.click();
+        if(a.getAttribute('aria-label')!==button.querySelector('span').textContent+'の育ち')return 'wrong name';
+        if(+h.max!==7||+a.max!==2||!h.offsetHeight||!a.offsetHeight)return 'missing meter';
+        const labels=new Set(),pictures=new Set();
+        for(let i=0;i<=7;i++){
+          set(h,i);
+          set(a,i%3);
+          labels.add(a.getAttribute('aria-valuetext'));
+          pictures.add(document.querySelector('#animalSide .pairArt svg').innerHTML.replaceAll(/animal-\d+-/g,''));
+          if(+h.value!==i||+a.value!==i%3)return 'linked sliders';
+          ys.add(h.getBoundingClientRect().top);ys.add(a.getBoundingClientRect().top);
+        }
+        if(labels.size!==3||pictures.size!==3)return 'missing stage';
+        set(a,button.dataset.id==='mouse'?2:0);
+      }
+      document.querySelector('[data-id="mouse"]').click();
+      if(+a.value!==2||+h.value!==7)return 'lost position';
+      return [...ys];
+    });
+    assert.equal(animalResult.length,1,'comparison at '+width+'x'+height+' / '+JSON.stringify(animalResult));
+    await p.locator('#returnPlay').click();
+  }
+  await p.close();
+  console.log('Stable rail and scene at 153 positions × 10 viewports. Independent, aligned animal sliders OK');
+}
 async function checkScale(browser,base){
   const p=await browser.newPage({serviceWorkers:'block'});
   observe(p);
@@ -288,11 +355,12 @@ async function checkBirthExample(browser,base){
 async function checkPaintings(p,scope,count){
   await p.waitForFunction(({scope,count})=>{
     const images=[...document.querySelectorAll(scope+' .painted img')];
-    return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
+    return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length+document.querySelectorAll(scope+" .painted svg").length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
       img.naturalHeight===1024 && img.alt.includes('想像図') && img.loading==='lazy');
   },{scope,count});
   const labels=await p.locator(scope+' .aiCredit:visible').allTextContents();
-  assert.deepEqual(labels,Array(count).fill('AIで作った想像図'));
+  assert.equal(labels.length,count);
+  for(const label of labels)assert.match(label,/^AIで作った(想像図|模式図)$/);
 }
 async function checkFallback(browser,base){
   const p=await browser.newPage({serviceWorkers:'block'});
@@ -300,7 +368,7 @@ async function checkFallback(browser,base){
   await p.route('**/illust/parts.webp',r=>r.fulfill({contentType:'image/webp',body:'broken'}));
   await p.goto(base+'?view=teacher');
   await p.locator('#teacherBook').click();
-  await p.waitForFunction(()=>document.querySelectorAll('.tile .specimenArt svg').length===5);
+  await p.waitForFunction(()=>document.querySelectorAll('.tile .specimenArt:not(.painted) svg').length===5);
   await checkPaintings(p,'#atlas',7);
   for(const key of ['egg','water']){
     await p.locator('[data-card="'+key+'"]').click();
@@ -323,13 +391,13 @@ async function checkCachedArt(browser,base){
   await p.locator('#adults').click();
   await p.locator('#teacherBook').click();
   await checkPaintings(p,'#atlas',12);
-  assert.equal(requests.size,9);
+  assert.equal(requests.size,7);
   await p.context().setOffline(true);
   await p.goto(base+'?view=teacher');
   await p.locator('#teacherBook').click();
   await checkPaintings(p,'#atlas',12);
   await p.close();
-  console.log('No art fetch before atlas. All 9 cached on demand and usable offline');
+  console.log('No art fetch before atlas. All 7 cached on demand and usable offline');
 }
 async function checkAtlas(browser,base){
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
@@ -360,8 +428,8 @@ async function checkAtlas(browser,base){
   assert.equal(await p.locator('#atlas .summary').count(),0);
   await checkPaintings(p,'#atlas',4);
   await screenshot(p,'atlas-partial');
-  await tap('[data-card="limbs"]');await tap('.photo');
-  assert.ok(await p.locator('.pending').isVisible());
+  await tap('[data-card="limbs"]');
+  assert.equal(await p.locator('#cardPanel .photo, #photoStatus, #cardPanel .pending').count(),0);
   await tap('.jump');
   assert.equal(await value(p,'#week'),'約8週');
   for(const w of [16,20,24,36,38]){
@@ -386,7 +454,20 @@ async function checkAtlas(browser,base){
     await tap('[data-card="'+id+'"]');
     await checkPaintings(p,'#cardPanel',1);
     assert.ok(await p.locator('#cardPanel .specimenArt').isVisible());
-    assert.ok(await p.locator('#cardPanel .pending').isHidden());
+    assert.doesNotMatch(await value(p,'#cardPanel'),/写真|準備中/);
+    if(id==='face'||id==='stretch'){
+      const attached=await p.locator('#cardPanel .painted svg').evaluate(svg=>{
+        const child=svg.querySelector('.head-down');
+        const cord=svg.querySelector('[id$="cordLine"]');
+        const placenta=svg.querySelector('[id$="placenta"] path');
+        const belly=new DOMPoint(86,158).matrixTransform(child.getCTM());
+        const end=cord.getPointAtLength(cord.getTotalLength()).matrixTransform(cord.getCTM());
+        const origin=cord.getPointAtLength(0).matrixTransform(cord.getCTM()).matrixTransform(placenta.getCTM().inverse());
+        return child.getCTM().d<0 && Math.hypot(belly.x-end.x,belly.y-end.y)<.01 && placenta.isPointInFill(origin);
+      });
+      assert.ok(attached,id);
+      await screenshot(p,'card-'+id);
+    }
     assert.ok(await p.locator('#cardPanel .caption').evaluate(el=>el.clientHeight<=2*parseFloat(getComputedStyle(el).lineHeight)+2),id);
     await close();
   }
@@ -423,7 +504,7 @@ async function checkAtlas(browser,base){
     if(ruby)await tap('#ruby');
   }
   await p.close();
-  console.log('Atlas save, restore, teacher, details, photos, jumps and ruby baseline OK');
+  console.log('Atlas save, restore, teacher, details, illustrations only, jumps and ruby baseline OK');
 }
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -431,6 +512,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkMeters(browser,base);
     await checkAtlas(browser,base);
     await checkFallback(browser,base);
     await checkCachedArt(browser,base);

@@ -5,6 +5,7 @@ import { openState, STORAGE_KEY } from '../assets/state.js';
 import { activeStops, frameAt } from '../assets/time-scale.js';
 import { guideHTML } from '../assets/guide.js';
 import { sceneArt } from '../assets/scene.js';
+import { animalStages } from '../assets/animals.js';
 import { animalArt } from '../assets/animal-art.js';
 
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8');
@@ -72,6 +73,17 @@ test('動物4種とメダカの成長3場面を用意し、児童の発言を期
   assert.doesNotMatch(read('assets/animals.js'), /exampleWeeks|かえるまで|週間/);
   for(const phase of ['egg','eye','fry'])assert.ok(animalArt('medaka-'+phase));
 });
+test('哺乳類の3場面を動物別に描き、未照合の期間や重さを追加しない',()=>{
+  for(const {id} of animals.slice(1)){
+    const phases=animalStages(id);
+    assert.deepEqual(phases.map(([drawing])=>drawing),['cell',id+'-womb',id]);
+    assert.doesNotMatch(phases.map(([,label])=>label).join(''),/[0-9０-９]/);
+    assert.match(animalArt(id+'-womb'),/radialGradient/);
+  }
+});
+test('図鑑はイラストのみ。実写のボタンや準備中の枠を置かない',()=>{
+  assert.doesNotMatch(read('assets/atlas.js'),/写真|準備中|photoStatus/);
+});
 const filesIn=dir=>readdirSync(dir,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>dir+'/'+entry.name);
 test('画面文言・素材の棚卸し。過程の描写、個人入力、実写、外部取得なし',()=>{
   const source=['index.html',...filesIn('assets'),...readdirSync('data').map(p=>'data/'+p)].map(read).join('\n');
@@ -127,8 +139,8 @@ test('図鑑は重複せず復元でき、おわる操作でもカードと既�
   assert.deepEqual(JSON.parse(raw).pins,[1]);
 });
 
-test('図鑑の想像図9点をWebPでそろえ、初回キャッシュから除外',()=>{
-  const expected=['birth','egg','parts','week04','week08','week16','week20','week24','week36'];
+test('図鑑の想像図7点をWebPでそろえ、初回キャッシュから除外',()=>{
+  const expected=['birth','egg','parts','week04','week08','week24','week36'];
   assert.deepEqual(filesIn('assets/illust').sort(),expected.map(n=>'assets/illust/'+n+'.webp'));
   for(const path of filesIn('assets/illust')){
     const url=new URL('../'+path,import.meta.url);
