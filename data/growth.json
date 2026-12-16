@@ -8,7 +8,8 @@
       "受精卵"
     ],
     "source": "「人の生命のたんじょう」p.122（卵の直径を受精卵の大きさとして使う。オーナー判断）",
-    "checked": true
+    "checked": true,
+    "caption": "受精卵が成長し、子宮の中で育ちます。"
   },
   {
     "id": "heart",
@@ -19,7 +20,8 @@
       "心臓が うごきだす"
     ],
     "source": "「人の生命のたんじょう」p.124",
-    "checked": true
+    "checked": true,
+    "caption": "心臓が動き、血液が流れています。"
   },
   {
     "id": "limbs",
@@ -30,7 +32,8 @@
       "手や 足が はっきり"
     ],
     "source": "「人の生命のたんじょう」p.124",
-    "checked": true
+    "checked": true,
+    "caption": "手や足の形が、はっきりしてきます。"
   },
   {
     "id": "face",
@@ -41,7 +44,8 @@
       "顔の形が はっきり"
     ],
     "source": "「人の生命のたんじょう」p.124",
-    "checked": true
+    "checked": true,
+    "caption": "からだの形や、顔のようすがはっきりします。"
   },
   {
     "id": "stretch",
@@ -52,7 +56,8 @@
       "体が 大きくなる"
     ],
     "source": "「人の生命のたんじょう」p.125",
-    "checked": true
+    "checked": true,
+    "caption": "身長は約30cmになっています。"
   },
   {
     "id": "move",
@@ -63,7 +68,8 @@
       "よく うごくように"
     ],
     "source": "「人の生命のたんじょう」p.125",
-    "checked": true
+    "checked": true,
+    "caption": "からだの動きが活発になり、よく動きます。"
   },
   {
     "id": "full",
@@ -74,7 +80,8 @@
       "子宮の中が いっぱい"
     ],
     "source": "「人の生命のたんじょう」p.125",
-    "checked": true
+    "checked": true,
+    "caption": "子宮の中がいっぱいになるほど、大きく育ちます。"
   },
   {
     "id": "birth",
@@ -86,6 +93,7 @@
     ],
     "source": "身長・体重は名古屋市科学館「胎児の成長」L459 p.1「大きくなる」、週数・日数は「人の生命のたんじょう」p.130",
     "checked": true,
-    "days": 266
+    "days": 266,
+    "caption": "受精から約38週で、母親から生まれます。"
   }
 ]

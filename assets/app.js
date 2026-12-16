@@ -1,3 +1,4 @@
+import { setupAtlas } from './atlas.js';
 import { animalMode } from './animals.js';
 import { activeStops, frameAt, snapWeek } from './time-scale.js';
 import { guideHTML } from './guide.js';
@@ -10,15 +11,17 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
 const state = openState(()=>localStorage);
 const reading = {
+  '活発':'かっぱつ','後':'ご','外':'そと','力':'ちから','胎児':'たいじ','成長':'せいちょう','図鑑':'ずかん','受精':'じゅせい','母親':'ははおや','血液':'けつえき','身長':'しんちょう','液体':'えきたい','写真':'しゃしん','準備中':'じゅんびちゅう','教科書':'きょうかしょ','戻':'もど','守':'まも','渡':'わた','届':'とど','動':'うご','流':'なが','体':'からだ',
   '動物':'どうぶつ','場所':'ばしょ','生':'う','使':'つか','水':'みず','例':'れい','形':'かたち','顔':'かお','人':'ひと','受精卵':'じゅせいらん', '心臓':'しんぞう','養分':'ようぶん','子宮':'しきゅう',
   '羊水':'ようすい','母親':'ははおや','児':'じ','週間':'しゅうかん','週':'しゅう','手':'て','足':'あし',
   '小':'ちい','点':'てん','大':'おお','食':'た','育':'そだ','毛':'け','一人一人':'ひとりひとり',
   '間':'あいだ','見':'み','虫':'むし','通':'とお','子':'こ','中':'なか','前':'まえ',
-  '回':'かい','打':'う','重':'おも','受':'う','何':'なに','体':'からだ','約':'やく'
+  '回':'かい','打':'う','重':'おも','受':'う','何':'なに','約':'やく'
 };
-const terms = new RegExp(Object.keys(reading).join('|'),'g');
+const terms = new RegExp(Object.keys(reading).sort((a,b)=>b.length-a.length).join('|'),'g');
 const keys = Object.keys(places);
 const naming = '子宮の中で育つ子どもを「たい児」という。たい児は「へそのお」を通して、養分などをもらっている。';
+let atlas, draggingDial=false;
 let stops, comparisons, week=0, started=false, sound=false, current='', selected='', resume=null;
 let found=new Set(), audio=null, presentation=false, spoken='';
 const endWeek=()=>stops.at(-1).week;
@@ -27,7 +30,8 @@ function label(node,text) {
   if(node.getAttribute('aria-label')===text && node.childNodes.length) return;
   node.setAttribute('aria-label',text);
   const safe = text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-  node.innerHTML = safe.replace(terms,term=>`<ruby>${term}<rt aria-hidden="true">${reading[term]}</rt></ruby>`);
+  const markup=safe.replace(terms,term=>`<ruby>${term}<rt aria-hidden="true">${reading[term]}</rt></ruby>`);
+  node.innerHTML=node.matches('button,.phaseLabel')?`<span>${markup}</span>`:markup;
 }
 function speak(text, force=false) {
   if(!sound || !text || (!force && spoken===text)) return;
@@ -60,6 +64,7 @@ function setSound(){
 
 function intro(last=null) {
   started=false; resume=last; week=0; selected=''; found.clear(); spoken='';
+  $('openBook').hidden=true;
   $('world').replaceChildren();
   $('start').hidden=false; $('play').hidden=true;
   $('controls').classList.remove('hint');
@@ -140,16 +145,21 @@ function showPlaces(){
     label(obs.lastElementChild,p.detail);
     if(selected==='cord' || selected==='placenta'){
       const legend=document.createElement('div');
-      legend.className='legend'; legend.textContent='● 養分 →　　← ◆ いらないもの';
+      legend.className='legend';
+      legend.innerHTML='<span>← ● 養分</span>　<span>いらないもの ◆ →</span>';
       obs.append(legend);
     }
+    const more=document.createElement('button');
+    more.id='details';more.textContent='くわしく';
+    more.onclick=()=>atlas.detail(selected,week);
+    obs.append(more);
   } else {
     obs.className='question';
     obs.removeAttribute('aria-label'); obs.innerHTML='<span></span>'; label(obs.firstElementChild,question());
   }
   keys.forEach((k,i)=>{
     const done=found.has(k);
-    const name=done?places[k].name:['まがったひも','左の赤いところ','水のようなところ','外がわのかべ'][i];
+    const name=done?places[k].name:['まがったひも','右の赤いところ','水のようなところ','外がわのかべ'][i];
     const lens=$('lenses').children[i], button=$('findings').children[i];
     for(const b of [lens,button]){
       b.setAttribute('aria-label',name+'を虫めがねで調べる');
@@ -166,6 +176,7 @@ function find(key){
   const fresh=!found.has(key);
   selected=key;
   found.add(key);
+  remember(key);
   paint();
   if(fresh && found.size===3){
     $('understand').showModal();
@@ -216,17 +227,26 @@ function paint() {
   syncRail([f.weekText,title].filter(Boolean).join(' '));
   speak(current);
 }
+function remember(key) {
+  if(presentation)return;
+  if(key)state.cards.add(key);
+  const stop=stops.find(row=>row.week===week);
+  if(stop)state.cards.add(stop.id);
+  state.save(week);
+}
 function change(when, save=true) {
   if(!started){
     $('drawing').replaceChildren();
     $('start').hidden=true; $('play').hidden=false;
+    if(!presentation)found=new Set(keys.filter(k=>state.cards.has(k)));
     started=true;
   }
   if(week!==when) selected='';
   week=when;
   $('controls').classList.toggle('hint',week===0);
   paint();
-  if(save && !presentation) state.save(week);
+  $('openBook').hidden=false;
+  if(save && !draggingDial)remember();
 }
 function begin(last=0){
   const initial=reduced.matches?stops.findLast(p=>p.week<=last).week:last;
@@ -261,12 +281,12 @@ function enableDial(){
   dial.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0) return;
     e.preventDefault(); dial.focus({preventScroll:true});
-    active=e.pointerId; held=false;
+    active=e.pointerId; held=false; draggingDial=true;
     dial.setPointerCapture(active);
     track(e);
   });
   dial.addEventListener('pointermove',track);
-  dial.addEventListener('lostpointercapture',()=>{active=null;held=false;});
+  dial.addEventListener('lostpointercapture',()=>{active=null;held=false;draggingDial=false;if(started)remember();});
   dial.addEventListener('input',()=>{
     if(active===null)move(Math.round(dial.value/100*endWeek()*4)/4);
     else dial.value=week/endWeek()*100;
@@ -321,6 +341,7 @@ function togglePresent() {
     $('guide').close();
     intro();
   } else {
+    intro(state.resume);
     $('guide').showModal();
   }
 }
@@ -338,6 +359,19 @@ async function loadData(name){
 async function boot(){
   const [growth,compare,animals]=await Promise.all([loadData('growth'),loadData('compare'),loadData('animals')]);
   stops=activeStops(growth); comparisons=compare;
+  atlas=setupAtlas({stops,label,cards:state.cards,reduced,jump:(when,key,teacher)=>{
+    if(teacher && !presentation)togglePresent();
+    $('animalMode').hidden=true;
+    $('controls').hidden=false;
+    selected='';
+    change(when);
+    if(key){selected=key;found.add(key);paint()}
+    window.scrollTo(0,0);
+    $('dial').focus({preventScroll:true});
+  }});
+  label($('atlasTitle'),'胎児の成長図鑑');
+  $('openBook').onclick=$('birthBook').onclick=()=>atlas.open(presentation);
+  $('teacherBook').onclick=()=>atlas.open(true);
   $('garden').innerHTML=gardenArt();
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
   $('guideContent').innerHTML=guideHTML(growth,compare);

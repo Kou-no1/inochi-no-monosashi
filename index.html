@@ -56,6 +56,7 @@
             <div id="bridge" hidden></div>
             <div id="endActions" hidden>
               <button class="primary" id="again"><span data-icon="reset"></span>もう1回</button>
+              <button class="secondary" id="birthBook">図鑑</button>
               <button class="secondary" id="finish">おわる</button>
             </div>
           </div>
@@ -63,7 +64,7 @@
       </section>
       <section id="animalMode" aria-labelledby="compareHeading" hidden></section>
       <section id="controls" aria-label="時間を動かす" hidden>
-        <div class="controlHead"><div id="dialTitle"><span data-icon="clock"></span><span id="dialCaption">週のダイヤル</span></div><button id="animals" aria-label="動物とくらべる"><span data-icon="fish"></span><span>動物とくらべる</span><span data-icon="right"></span></button></div>
+        <div class="controlHead"><div id="dialTitle"><span data-icon="clock"></span><span id="dialCaption">週のダイヤル</span></div><button id="openBook" hidden><span data-icon="book"></span>図鑑</button><button id="animals" aria-label="動物とくらべる"><span data-icon="fish"></span><span>動物とくらべる</span><span data-icon="right"></span></button></div>
         <div class="strip">
           <button id="back" aria-label="前の場面へ"><span data-icon="left"></span></button>
           <div class="timeline">
@@ -98,11 +99,20 @@
         <div class="routes"><a href="?stage=size" id="sizeLink">小さな点から</a><a href="?stage=uterus" id="uterusLink">子宮の中を調べる</a><a href="?stage=animals" id="animalsLink">動物とくらべる</a></div>
         <p id="routesNote">リンクをコピーすると、場面を指定して始められます。</p>
       </section>
+      <button class="secondary" id="teacherBook">図鑑の全カードを見る</button>
       <div id="guideContent"></div>
       <section><h3>この端末での利用</h3><p id="offline"></p><p id="storageStatus"></p></section>
     </div>
   </dialog>
   <div id="say" role="status" class="visually-hidden"></div>
   <script type="module" src="./assets/app.js"></script>
+  <dialog id="atlas" aria-labelledby="atlasTitle">
+    <div class="guideHead"><h2 id="atlasTitle">胎児の成長図鑑</h2><button class="dismiss" aria-label="閉じる"><span data-icon="close"></span></button></div>
+    <div class="shelves"></div>
+  </dialog>
+  <dialog id="cardPanel" aria-labelledby="cardPanelTitle">
+    <div class="guideHead"><h2 id="cardPanelTitle">カード</h2><button class="dismiss" aria-label="閉じる"><span data-icon="close"></span></button></div>
+    <article></article>
+  </dialog>
 </body>
 </html>

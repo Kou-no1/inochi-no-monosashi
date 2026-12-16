@@ -1,8 +1,12 @@
 // Only the shareable local copy is bundled. The web application runs from source.
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const data = Object.fromEntries(['growth','compare','animals'].map(k=>[k,JSON.parse(read('data/'+k+'.json'))]));
-const code = ['time-scale','state','art','specimens','animal-art','scene','guide','animals','app'].map(file=>{
+const folder=new URL('../assets/illust/',import.meta.url);
+data.illust=Object.fromEntries(readdirSync(folder).filter(name=>name.endsWith('.webp')).map(name=>[
+  name.slice(0,-5),'data:image/webp;base64,'+readFileSync(new URL(name,folder)).toString('base64')
+]));
+const code = ['time-scale','state','art','specimens','animal-art','scene','atlas','guide','animals','app'].map(file=>{
   const src = read('assets/'+file+'.js');
   return src.replace(/^import \{[^\n]+\} from '[^']+';$/gm,'').replace(/^export /gm,'');
 }).join('\n');
