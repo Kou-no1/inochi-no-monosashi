@@ -9,7 +9,7 @@ const { pathToFileURL }=require('node:url');
 const home=path.resolve(__dirname,'..');
 const storageKey='manabitane.inochi-monosashi.v1';
 const shots=process.env.SCREEN_DIR;
-const types={js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',svg:'image/svg+xml'};
+const types={webp:'image/webp',js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',html:'text/html',css:'text/css',svg:'image/svg+xml'};
 const server=http.createServer((req,res)=>{
   let uri=new URL(req.url,'http://localhost').pathname;
   if(uri==='/inochi/')uri+='index.html';
@@ -285,6 +285,52 @@ async function checkBirthExample(browser,base){
   await p.close();
   console.log('Birth activities and bottle count with test data OK');
 }
+async function checkPaintings(p,scope,count){
+  await p.waitForFunction(({scope,count})=>{
+    const images=[...document.querySelectorAll(scope+' .painted img')];
+    return document.querySelectorAll(scope+" .aiCredit:not([hidden])").length===count && images.length===count && images.every(img=>img.complete && img.naturalWidth===1024 &&
+      img.naturalHeight===1024 && img.alt.includes('想像図') && img.loading==='lazy');
+  },{scope,count});
+  const labels=await p.locator(scope+' .aiCredit:visible').allTextContents();
+  assert.deepEqual(labels,Array(count).fill('AIで作った想像図'));
+}
+async function checkFallback(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block'});
+  await p.route('**/illust/egg.webp',r=>r.fulfill({status:404}));
+  await p.route('**/illust/parts.webp',r=>r.fulfill({contentType:'image/webp',body:'broken'}));
+  await p.goto(base+'?view=teacher');
+  await p.locator('#teacherBook').click();
+  await p.waitForFunction(()=>document.querySelectorAll('.tile .specimenArt svg').length===5);
+  await checkPaintings(p,'#atlas',7);
+  for(const key of ['egg','water']){
+    await p.locator('[data-card="'+key+'"]').click();
+    await p.locator('#cardPanel .specimenArt svg').waitFor();
+    assert.equal(await p.locator('#cardPanel .aiCredit').count(),0);
+    await p.locator('#cardPanel .dismiss').click();
+  }
+  await p.close();
+  console.log('Missing WebP and decode failure recover to unlabelled SVG');
+}
+async function checkCachedArt(browser,base){
+  const p=await browser.newPage();
+  observe(p);
+  const requests=new Set();
+  p.on('request',r=>{if(r.url().includes('/illust/'))requests.add(r.url())});
+  await p.goto(base);
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await p.locator('#peek').click();
+  assert.equal(requests.size,0);
+  await p.locator('#adults').click();
+  await p.locator('#teacherBook').click();
+  await checkPaintings(p,'#atlas',12);
+  assert.equal(requests.size,9);
+  await p.context().setOffline(true);
+  await p.goto(base+'?view=teacher');
+  await p.locator('#teacherBook').click();
+  await checkPaintings(p,'#atlas',12);
+  await p.close();
+  console.log('No art fetch before atlas. All 9 cached on demand and usable offline');
+}
 async function checkAtlas(browser,base){
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
   observe(p);
@@ -312,6 +358,7 @@ async function checkAtlas(browser,base){
   assert.equal(await p.locator('#atlas button.tile').count(),4);
   assert.equal(await p.locator('#atlas .locked').count(),8);
   assert.equal(await p.locator('#atlas .summary').count(),0);
+  await checkPaintings(p,'#atlas',4);
   await screenshot(p,'atlas-partial');
   await tap('[data-card="limbs"]');await tap('.photo');
   assert.ok(await p.locator('.pending').isVisible());
@@ -337,6 +384,7 @@ async function checkAtlas(browser,base){
   await tap('#birthBook');
   for(const id of ['egg','heart','limbs','face','stretch','move','full','birth']){
     await tap('[data-card="'+id+'"]');
+    await checkPaintings(p,'#cardPanel',1);
     assert.ok(await p.locator('#cardPanel .specimenArt').isVisible());
     assert.ok(await p.locator('#cardPanel .pending').isHidden());
     assert.ok(await p.locator('#cardPanel .caption').evaluate(el=>el.clientHeight<=2*parseFloat(getComputedStyle(el).lineHeight)+2),id);
@@ -344,7 +392,18 @@ async function checkAtlas(browser,base){
   }
   assert.equal(await p.locator('#atlas button.tile').count(),12);
   assert.equal(await p.locator('.summary').count(),1);
+  await checkPaintings(p,'#atlas',12);
+  await p.locator('#atlas').evaluate(el=>el.scrollTop=0);
   await screenshot(p,'atlas-complete');
+  const transforms=new Set();
+  for(const key of ['placenta','cord','water','uterus']){
+    await tap('[data-card="'+key+'"]');
+    await checkPaintings(p,'#cardPanel',1);
+    transforms.add(await p.locator('#cardPanel img').evaluate(img=>img.style.transform));
+    await screenshot(p,'part-'+key);
+    await close();
+  }
+  assert.equal(transforms.size,4);
   await tap('[data-card="stretch"]');
   assert.equal(await p.locator('.measurements').getAttribute('aria-label'),'約30cm');
   await close();await tap('[data-card="uterus"]');await tap('.jump');
@@ -373,6 +432,8 @@ async function main(){
   try{
     console.log('Chromium',browser.version());
     await checkAtlas(browser,base);
+    await checkFallback(browser,base);
+    await checkCachedArt(browser,base);
     await checkBirthExample(browser,base);
     await checkFlow(browser,base);
     await checkScale(browser,base);
@@ -381,6 +442,12 @@ async function main(){
     if(process.env.HTML_FILE){
       const file=pathToFileURL(path.resolve(process.env.HTML_FILE)).href;
       await checkView(browser,file,390,844);
+      const single=await browser.newPage();
+      await single.goto(file);
+      await single.locator('#adults').click();
+      await single.locator('#teacherBook').click();
+      await checkPaintings(single,'#atlas',12);
+      await single.close();
       console.log('Single-file version OK');
     }
     assert.deepEqual(errors,[]);

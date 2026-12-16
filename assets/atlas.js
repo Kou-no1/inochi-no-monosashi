@@ -1,6 +1,15 @@
 import { frameAt, verified } from './time-scale.js';
 import { places, sceneArt } from './scene.js';
 
+const paintings={
+  egg:'egg',heart:'week04',limbs:'week08',face:'week16',
+  stretch:'week20',move:'week24',full:'week36',birth:'birth'
+};
+// Centre of each detail in parts.webp, in percent, and its magnification.
+const closeUps={
+  placenta:[69,26,2.45],cord:[54,41,2.45],water:[68,57,2.4],uterus:[55,54,1.26]
+};
+
 export function cardData(stops,row) {
   if(!verified(row)) return {when:'',values:'',caption:''};
   const f=frameAt(stops,[],row.week);
@@ -32,7 +41,37 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
     const art=(scene+highlight).replaceAll('id="','id="'+prefix).replaceAll('(#','(#'+prefix).replaceAll('href="#','href="#'+prefix);
     const view=p.week===0||p.id==='birth'?'62 0 356 350':part&&!large?
       [part.x-74,part.y-72,148,144].join(' '):'110 9 336 336';
-    make(parent,'div','specimenArt').innerHTML=`<svg viewBox="${view}" aria-hidden="true">${art}</svg>`;
+    const holder=make(parent,'div','specimenArt');
+    holder.innerHTML=`<svg viewBox="${view}" aria-hidden="true">${art}</svg>`;
+    return holder;
+  }
+  function illustrated(parent,row,key,large){
+    const part=places[key];
+    const file=part?'parts':paintings[key];
+    const src=window.INLINE_DATA ? window.INLINE_DATA.illust?.[file] : file && './assets/illust/'+file+'.webp';
+    if(!src)return diagram(parent,row,key,large);
+    const frame=make(parent,'div','specimenArt painted');
+    const image=new Image();
+    image.alt=part ? part.name+'の想像図' : row.id==='egg'?'受精卵の想像図':
+      row.id==='birth'?'生まれた赤ちゃんの想像図':'受精後 '+cardData(stops,row).when+'の たい児の想像図';
+    image.loading='lazy';
+    image.decoding='async';
+    const credit=make(parent,'small','aiCredit');
+    credit.textContent='AIで作った';
+    make(credit,'span','').textContent='想像図';
+    credit.hidden=true;
+    if(part){
+      const [x,y,scale]=closeUps[key];
+      image.style.transform=`scale(${scale}) translate(${50-x}%,${50-y}%)`;
+    }
+    image.onload=()=>{credit.hidden=false};
+    image.onerror=()=>{
+      credit.remove();
+      const fallback=diagram(document.createDocumentFragment(),row,key,large);
+      frame.replaceWith(fallback);
+    };
+    frame.append(image);
+    image.src=src;
   }
   function detail(key,week) {
     const row=stops.find(r=>r.id===key), part=places[key];
@@ -40,7 +79,9 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
     body.replaceChildren();
     label(panel.querySelector('h2'),part?part.name:row.events[0]);
     if(data?.when)make(body,'p','stamp','受精後 '+data.when);
-    diagram(body,row,key,true,week);
+    // Keep the observation loupe and its animated paths independent of the atlas.
+    if(book.open)illustrated(body,row,key,true);
+    else diagram(body,row,key,true,week);
     if(data?.values)make(body,'p','measurements',data.values);
     if(part && ['placenta','cord'].includes(key)){
       const legend=make(body,'div','transport');
@@ -92,7 +133,7 @@ export function setupAtlas({stops,label,cards,jump,reduced}) {
         }
         const button=make(shelf,'button','tile');
         button.dataset.card=key;
-        diagram(button,row,key,false);
+        illustrated(button,row,key,false);
         if(row) make(button,'span','when',cardData(stops,row).when);
         make(button,'span','tileName',row?row.events[0]:places[key].name);
         button.onclick=()=>detail(key);

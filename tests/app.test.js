@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { strict as assert } from 'node:assert';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { openState, STORAGE_KEY } from '../assets/state.js';
 import { activeStops, frameAt } from '../assets/time-scale.js';
 import { guideHTML } from '../assets/guide.js';
@@ -72,14 +72,15 @@ test('動物4種とメダカの成長3場面を用意し、児童の発言を期
   assert.doesNotMatch(read('assets/animals.js'), /exampleWeeks|かえるまで|週間/);
   for(const phase of ['egg','eye','fry'])assert.ok(animalArt('medaka-'+phase));
 });
+const filesIn=dir=>readdirSync(dir,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>dir+'/'+entry.name);
 test('画面文言・素材の棚卸し。過程の描写、個人入力、実写、外部取得なし',()=>{
-  const source=['index.html',...readdirSync('assets').map(p=>'assets/'+p),...readdirSync('data').map(p=>'data/'+p)].map(read).join('\n');
-  assert.doesNotMatch(source,/精子|卵子|性交|きみのお母さん|母子手帳|生年月日|あなたの名前|自分の家族|あなたの家族|ランキング|<textarea|\.(jpeg|jpg|png|webp|gif)|https:\/\//);
+  const source=['index.html',...filesIn('assets'),...readdirSync('data').map(p=>'data/'+p)].map(read).join('\n');
+  assert.doesNotMatch(source,/精子|卵子|性交|きみのお母さん|母子手帳|生年月日|あなたの名前|自分の家族|あなたの家族|ランキング|<textarea|\.(jpeg|jpg|png|gif)|https:\/\//);
   for(const input of source.match(/<input [^>]+>/g))assert.match(input,/type="range"/);
 });
 test('Service Worker は版ごとに教材・データ・図をすべて登録',()=>{
   const src=read('sw.js');assert.match(src,/v0\.1\.0-/);
-  for(const path of ['index.html','manifest.webmanifest',...['assets','data'].flatMap(dir=>readdirSync(dir).map(f=>dir+'/'+f))]){
+  for(const path of ['index.html','manifest.webmanifest',...['assets','data'].flatMap(filesIn)]){
     assert.ok(src.includes("'./"+path+"'"),path);
   }
 });
@@ -124,4 +125,15 @@ test('図鑑は重複せず復元でき、おわる操作でもカードと既�
   b.save(0,false);
   assert.deepEqual(openState(storage).cards,a.cards);
   assert.deepEqual(JSON.parse(raw).pins,[1]);
+});
+
+test('図鑑の想像図9点をWebPでそろえ、初回キャッシュから除外',()=>{
+  const expected=['birth','egg','parts','week04','week08','week16','week20','week24','week36'];
+  assert.deepEqual(filesIn('assets/illust').sort(),expected.map(n=>'assets/illust/'+n+'.webp'));
+  for(const path of filesIn('assets/illust')){
+    const url=new URL('../'+path,import.meta.url);
+    assert.ok(statSync(url).size<=200*1024);
+    assert.equal(readFileSync(url).toString('ascii',8,12),'WEBP');
+  }
+  assert.doesNotMatch(read('sw.js').split('self.addEventListener')[0],/illust/);
 });

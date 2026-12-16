@@ -3,3 +3,4 @@ node_modules/
 *.webp
 .DS_Store
 test-results/
+!assets/illust/*.webp

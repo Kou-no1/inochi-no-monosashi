@@ -1,5 +1,5 @@
 const PREFIX='manabitane-inochi-monosashi-';
-const CACHE=PREFIX+'v0.1.0-4';
+const CACHE=PREFIX+'v0.1.0-5';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./assets/mark.svg','./assets/style.css',
   './assets/art.js','./assets/app.js','./assets/state.js','./assets/time-scale.js',
@@ -20,7 +20,15 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET'||!request.url.startsWith(self.registration.scope))return;
   event.respondWith((async()=>{
-    const cached=await (await caches.open(CACHE)).match(request,{ignoreSearch:true});
-    return cached||fetch(request);
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(request,{ignoreSearch:true});
+    if(cached)return cached;
+    const response=await fetch(request);
+    // Only unlocked atlas images, on demand. A missing picture cannot break installation.
+    if(request.url.startsWith(self.registration.scope+'assets/illust/') &&
+       response.ok && response.headers.get('content-type')?.startsWith('image/webp')){
+      try{await cache.put(request,response.clone())}catch{/* Still show the online image. */}
+    }
+    return response;
   })());
 });
