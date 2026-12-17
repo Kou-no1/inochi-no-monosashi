@@ -32,7 +32,10 @@ function conclusion(topic,id,born,finished){
   if(id==='medaka'){
     if(topic==='navel')return '人のおへそは、へそのおが ついていた あとだよ。';
     if(topic==='food')return finished?'かえった あとは、おなかの ふくろの 養分を 使うよ。':'メダカは、たまごの中の 養分を 使うよ。';
-    return '人は 子宮で 育'+(born?'った':'つ')+'。メダカは 卵から かえ'+(finished?'った':'る')+'よ。';
+    if(born && finished)return '人は 子宮で、メダカは たまごの中で 育ったよ。';
+    if(born)return '人は 子宮で 育ったよ。メダカは たまごの中で 育つよ。';
+    if(finished)return '人は 子宮で 育つよ。メダカは たまごの中で 育ったよ。';
+    return '人は 子宮で、メダカは たまごの中で 育つよ。';
   }
   if(topic==='navel')return 'おへそは、へそのおが ついていた あとだよ。';
   if(topic==='food')return born&&finished?'どちらも、へそのおで 養分を もらったよ。':'生まれる前は、へそのおで 養分を もらうよ。';

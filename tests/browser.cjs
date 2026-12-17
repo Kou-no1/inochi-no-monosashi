@@ -626,7 +626,8 @@ async function checkUpdates(browser,base){
     await update('13',[8,8,7]);
     await update('14',[9,9,8]);
     await update('15',[10,10,9]);
-    console.log('v6 → simulated v7–v14 → v15: one reload per tab per update, no waiting worker');
+    await update('16',[11,11,10]);
+    console.log('v6 → simulated v7–v15 → v16: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -730,6 +731,12 @@ async function checkReadingAndScenes(browser,base){
         assert.equal(await a.getAttribute('aria-valuetext'),(i+1)+'場面目、'+names[i]);
         assert.equal(await p.locator('#animalSide .phaseLabel').getAttribute('aria-label'),names[i]);
         assert.equal(await p.locator('.stageDots .current').textContent(),String(i+1));
+        if(i===4 && id!=='medaka'){
+          await rubyCheck('#animalSide .phaseLabel');
+          const reading=await p.locator('#animalSide .phaseLabel ruby').evaluateAll(els=>
+            els.map(el=>[el.firstChild.data,el.querySelector('rt').textContent]));
+          assert.ok(reading.some(([word,kana])=>word==='注目' && kana==='ちゅうもく'));
+        }
         if(i<6){
           for(const side of ['human','animal']){
             const fact=await p.locator('#'+side+'Side .pairFact').getAttribute('aria-label');
@@ -997,10 +1004,23 @@ async function checkAnimalSteps(browser,base){
         assert.equal(await fact('animal'),(id==='medaka'?fish:mammal)[i]);
         const note=await p.locator('.insight').getAttribute('aria-label');
         assert.doesNotMatch(note,/子宮で 育つ|へそのおを 通して 母親から|たまごの中の/);
-        if(i<2)assert.match(note,id==='medaka'?/かえった/:/育った|もらった/);
+        if(i<2)assert.match(note,id==='medaka'&&i===1?/かえった/:/育った|もらった/);
         await layout(p,id+' 7 '+topic,true);
       }
       for(let n=6;n>=1;n--){await prev.tap();await check(n)}
+    }
+    await p.locator('[data-id="medaka"]').tap();
+    await p.locator('[data-topic="place"]').tap();
+    for(const [humanKey,fishKey,expected] of [
+      ['Home','Home','人は 子宮で、メダカは たまごの中で 育つよ。'],
+      ['End','Home','人は 子宮で 育ったよ。メダカは たまごの中で 育つよ。'],
+      ['Home','End','人は 子宮で 育つよ。メダカは たまごの中で 育ったよ。'],
+      ['End','End','人は 子宮で、メダカは たまごの中で 育ったよ。']
+    ]){
+      await human.press(humanKey);
+      await animal.press(fishKey);
+      assert.equal(await p.locator('.insight').getAttribute('aria-label'),expected);
+      await layout(p,expected,true);
     }
     await p.close();
     console.log(width,height,'4 species, all arrow steps, speech and post-birth facts OK');
