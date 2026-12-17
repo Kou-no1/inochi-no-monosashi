@@ -677,8 +677,19 @@ body:has(dialog[open]){overflow:hidden}
     #measures{font-size:18px;row-gap:3px}
   }
   @media (max-height:620px){
-    #page #play{height:calc(100svh - 214px);flex:none;grid-template-rows:auto minmax(0,auto)}
-    #notes{max-height:100%;overflow:auto;align-content:safe center;justify-content:safe center}
+    #page #play{height:calc(100svh - 214px);flex:none;grid-template-rows:auto minmax(0,1fr)}
+    /* Reserve the second row for the explanation even when the SVG spans both rows. */
+    #play #notes{align-self:stretch;overflow:auto;align-content:safe center;justify-content:safe center;padding-bottom:5px}
+    .inspect #notes{grid-template-rows:56px auto}
+    #play #notes #measures{display:flex;align-items:center;gap:8px;font-size:16px}
+    #notes #weight{width:40%;font-size:15px}
+    #weight .meter{height:7px;margin-top:5px}
+    #weight .meter:after{top:-3px;height:13px}
+    #findings{grid-template-columns:repeat(4,1fr);gap:4px}
+    #notes .finding{font-size:15px;gap:3px;border-radius:14px}
+    #discovery{padding:5px 7px}
+    #notes>*{flex:none}
+    #notes #observation{min-height:82px}
     #observation.found{font-size:15px}
     #observation strong{font-size:1.15em}
     #headline #event{font-size:23px}
