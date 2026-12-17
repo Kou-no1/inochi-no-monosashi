@@ -77,6 +77,7 @@ test('動物の7場面を動物別に描き、未照合の期間や重さを追�
   for(const {id} of animals){
     const phases=animalStages(id);
     assert.equal(phases.length,7);
+    if(id!=='medaka')assert.doesNotMatch(phases[4][1],/見える/);
     assert.equal(new Set(phases.map(([,title])=>title)).size,7);
     for(const [key] of phases)if(key!=='cell')assert.ok(animalArt(key),key);
     if(id!=='medaka')assert.deepEqual(phases.map(([drawing])=>drawing),['cell','two','many','hollow',id+'-shape',id+'-womb',id]);

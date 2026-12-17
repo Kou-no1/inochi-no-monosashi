@@ -625,7 +625,8 @@ async function checkUpdates(browser,base){
     await update('12',[7,7,6]);
     await update('13',[8,8,7]);
     await update('14',[9,9,8]);
-    console.log('v6 → simulated v7–v13 → v14: one reload per tab per update, no waiting worker');
+    await update('15',[10,10,9]);
+    console.log('v6 → simulated v7–v14 → v15: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -943,12 +944,76 @@ async function checkDesktopLenses(browser,base){
   console.log('Desktop: mouse opens 4 explanations and details at 7 sizes OK');
 }
 
+async function checkAnimalSteps(browser,base){
+  for(const [width,height] of [[360,740],[390,844]]){
+    const p=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block',locale:'ja-JP'});
+    observe(p);
+    await p.addInitScript(()=>{
+      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+      Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(u){window.lastSpeech=u.text}}});
+    });
+    await p.goto(base+'?stage=animals');
+    await p.locator('#sound').tap();
+    const human=p.locator('#humanSide input'),animal=p.locator('#animalSide input');
+    await human.press('End');
+    const prev=p.getByRole('button',{name:'前の場面',exact:true});
+    const next=p.getByRole('button',{name:'次の場面',exact:true});
+    const fact=side=>p.locator('#'+side+'Side .pairFact').getAttribute('aria-label');
+    const mammal=['母親の 子宮で 育った','生まれる前は へそのおを 通して','おへそが ある'];
+    const fish=['たまごから かえった','おなかの ふくろの 養分','へそのおは 使わない'];
+    const specs=[
+      ['mouse','ネズミ','しっぽに 注目','しっぽに ちゅうもく'],
+      ['beluga','シロイルカ','ひれに 注目','ひれに ちゅうもく'],
+      ['orangutan','オランウータン','手や 足に 注目','てや あしに ちゅうもく'],
+      ['medaka','メダカ','目の形が 見える','めのかたちが みえる']
+    ];
+    for(const [id,name,fifth,spoken] of specs){
+      await p.locator('[data-id="'+id+'"]').tap();
+      await p.locator('[data-topic="place"]').tap();
+      for(const b of [prev,next]){
+        const r=await b.boundingBox();
+        assert.ok(r.width>=48 && r.height>=48 && r.y+r.height<=height);
+      }
+      const check=async n=>{
+        assert.equal(await animal.inputValue(),String(n-1));
+        assert.equal(await human.inputValue(),'7');
+        assert.equal(await prev.isDisabled(),n===1);
+        assert.equal(await next.isDisabled(),n===7);
+        assert.equal(await value(p,'.stageDots .current'),String(n));
+        const caption=await p.locator('#animalSide .phaseLabel').getAttribute('aria-label');
+        assert.equal(await animal.getAttribute('aria-valuetext'),n+'場面目、'+caption);
+        const speech=await p.evaluate(()=>window.lastSpeech);
+        assert.ok(speech.startsWith(name+'。'+n+'ばめんめ、'),speech);
+        if(n===5){
+          assert.equal(caption,fifth);
+          assert.equal(speech,name+'。5ばめんめ、'+spoken);
+        }
+      };
+      assert.ok(await prev.isDisabled());
+      for(let n=2;n<=7;n++){await next.tap();await check(n)}
+      for(const [i,topic] of ['place','food','navel'].entries()){
+        await p.locator('[data-topic="'+topic+'"]').tap();
+        assert.equal(await fact('human'),mammal[i]);
+        assert.equal(await fact('animal'),(id==='medaka'?fish:mammal)[i]);
+        const note=await p.locator('.insight').getAttribute('aria-label');
+        assert.doesNotMatch(note,/子宮で 育つ|へそのおを 通して 母親から|たまごの中の/);
+        if(i<2)assert.match(note,id==='medaka'?/かえった/:/育った|もらった/);
+        await layout(p,id+' 7 '+topic,true);
+      }
+      for(let n=6;n>=1;n--){await prev.tap();await check(n)}
+    }
+    await p.close();
+    console.log(width,height,'4 species, all arrow steps, speech and post-birth facts OK');
+  }
+}
+
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkAnimalSteps(browser,base);
     await checkDesktopLenses(browser,base);
     await checkDesktopScene(browser,base);
     await checkContinuousTouch(browser,base);

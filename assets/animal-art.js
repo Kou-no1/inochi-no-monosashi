@@ -288,8 +288,8 @@ function fry() {
 function inWomb(id,small=false){
   const subjects={
     mouse:[115,104,`
-      <path d="M87 126C126 167 186 130 160 96Q155 89 151 95" fill="none" stroke="#ce8278" stroke-width="6"/>
-      <path d="M87 126C126 167 186 130 160 96" fill="none" stroke="#ffcfad" stroke-width="3"/>
+      <path d="M87 126C116 161 180 150 173 120Q172 115 165 119" fill="none" stroke="#626778" stroke-width="6"/>
+      <path d="M87 126C116 161 180 150 173 120Q172 115 165 119" fill="none" stroke="#c4c6ce" stroke-width="3"/>
       <path d="M86 83C53 95 72 146 105 132Q124 126 114 103L118 82Z"/>
       <path d="M96 55C62 52 62 101 98 98Q121 99 138 83L126 72Q118 53 96 55Z"/>
       <path d="M99 92C91 79 78 90 82 99Q88 108 97 99" fill="#f4a18f"/>
@@ -311,7 +311,7 @@ function inWomb(id,small=false){
       <path d="M91 121Q103 111 127 113Q140 117 126 128L112 137Q107 143 101 137Q100 131 110 129L116 124Q105 131 95 131"/>`]
   };
   const [x,y,body]=subjects[id];
-  const [fx,fy]= {mouse:[151,132],beluga:[96,104],orangutan:[117,109]}[id];
+  const [fx,fy]= {mouse:[166,128],beluga:[96,104],orangutan:[117,109]}[id];
   const focus=small?`<circle cx="${x+(fx-x)*.74}" cy="${y+(fy-y)*.74}" r="${id==='orangutan'?23:17}" fill="none" stroke="#09665c" stroke-width="3" stroke-dasharray="5 4"/>`:'';
   const cord=`M171 60C193 102 153 79 151 106Q150 118 ${x} ${y}`;
   return `<defs>
