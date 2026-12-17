@@ -622,7 +622,8 @@ async function checkUpdates(browser,base){
     await update('9',[4,4,3]);
     await update('10',[5,5,4]);
     await update('11',[6,6,5]);
-    console.log('v6 → simulated v7–v10 → v11: one reload per tab per update, no waiting worker');
+    await update('12',[7,7,6]);
+    console.log('v6 → simulated v7–v11 → v12: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -869,12 +870,48 @@ async function checkLandscape(browser,base){
   }
 }
 
+async function checkDesktopScene(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block',reducedMotion:'reduce'});
+  observe(p);
+  await p.goto(base);
+  await p.click('#peek');
+  for(const [width,height,minWidth] of [[1024,576,440],[1280,640,520],[1366,720,610],[1280,800,690],[1920,1080,1000]]){
+    await p.setViewportSize({width,height});
+    const rows=await p.evaluate(()=>{
+      const dial=document.querySelector('#dial');
+      const box=id=>document.querySelector(id).getBoundingClientRect();
+      return [0,4,8,16,20,24,36,38].map(week=>{
+        dial.value=week*100/38;
+        dial.dispatchEvent(new Event('input'));
+        dial.dispatchEvent(new Event('change'));
+        const top=box('#dial').top;
+        const lens=document.querySelector('.lens');
+        if(lens.offsetWidth)lens.click();
+        const scene=box('#scene');
+        return {week,top,after:box('#dial').top,width:scene.width,lens:lens.offsetWidth,
+          fits:scene.right<=box('#notes').left && scene.bottom<=box('#controls').top &&
+            box('#controls').bottom<=innerHeight && scene.top>=box('header').bottom};
+      });
+    });
+    for(const r of rows){
+      const label=width+'x'+height+' '+JSON.stringify(r);
+      assert.ok(r.fits && r.width>=minWidth,label);
+      assert.equal(r.top,rows[0].top,label);
+      assert.equal(r.after,r.top,label);
+      if(r.week>=4 && r.week<38)assert.equal(r.lens,48,label);
+    }
+  }
+  await p.close();
+  console.log('Desktop scene size, lens targets and stable slider at 5 sizes OK');
+}
+
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkDesktopScene(browser,base);
     await checkContinuousTouch(browser,base);
     await checkNaming(browser,base);
     await checkLandscape(browser,base);
