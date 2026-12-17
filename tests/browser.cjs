@@ -623,7 +623,8 @@ async function checkUpdates(browser,base){
     await update('10',[5,5,4]);
     await update('11',[6,6,5]);
     await update('12',[7,7,6]);
-    console.log('v6 → simulated v7–v11 → v12: one reload per tab per update, no waiting worker');
+    await update('13',[8,8,7]);
+    console.log('v6 → simulated v7–v12 → v13: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -905,12 +906,45 @@ async function checkDesktopScene(browser,base){
   console.log('Desktop scene size, lens targets and stable slider at 5 sizes OK');
 }
 
+async function checkDesktopLenses(browser,base){
+  const p=await browser.newPage({serviceWorkers:'block',locale:'ja-JP'});
+  observe(p);
+  await p.goto(base);
+  await p.click('#peek');
+  await p.click('#next');
+  for(const [width,height] of [[960,501],[1024,540],[1280,576],[1536,600],[1280,620],[1280,621],[1280,800]]){
+    await p.setViewportSize({width,height});
+    for(const key of ['cord','placenta','water','uterus']){
+      await p.click('.lens[data-key="'+key+'"]');
+      if(await p.locator('#understand').isVisible())await p.click('#more');
+      const visible=await p.evaluate(()=>{
+        const notes=document.querySelector('#notes');
+        const box=notes.getBoundingClientRect();
+        const items=[...notes.querySelectorAll('#observation strong,#observation>span,#details,.finding')];
+        return items.length===7 && items.every(el=>{
+          const r=el.getBoundingClientRect();
+          return r.width>0 && r.height>0 && r.top>=box.top && r.bottom<=box.bottom &&
+            r.left>=box.left && r.right<=box.right && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        });
+      });
+      assert.ok(visible,width+'x'+height+' / '+key+' explanation and controls');
+      assert.equal(await p.locator('.lens[aria-pressed=true]').getAttribute('data-key'),key);
+      await p.click('#details');
+      assert.match(await value(p,'#cardPanel'),/p.126/);
+      await p.click('#cardPanel .dismiss');
+    }
+  }
+  await p.close();
+  console.log('Desktop: mouse opens 4 explanations and details at 7 sizes OK');
+}
+
 async function main(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port+'/inochi/';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await checkDesktopLenses(browser,base);
     await checkDesktopScene(browser,base);
     await checkContinuousTouch(browser,base);
     await checkNaming(browser,base);
