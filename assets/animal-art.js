@@ -200,7 +200,27 @@ function fishColors() {
   </defs>`;
 }
 
-function fishEgg(developed) {
+// The egg envelope stays the same size during early cleavage.
+function cells(points){
+  return points.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#@blast)" stroke="#9e623f" stroke-width="1.6"/>
+    <circle cx="${x}" cy="${y}" r="${r*.32}" fill="#b75b51"/>`).join('');
+}
+function ring(n,r,size){
+  return Array.from({length:n},(_,i)=>{
+    const a=2*Math.PI*i/n;
+    return [120+r*Math.cos(a),95+r*Math.sin(a),size];
+  });
+}
+function dividingEgg(stage){
+  const points=stage==='two'?[[88,95,33],[152,95,33]]:
+    stage==='many'?[...ring(9,47,17),...ring(4,19,15)]:
+    [...ring(15,55,12),[88,81,11],[86,99,11],[101,70,10],[104,88,10],[99,105,10]];
+  return `<circle cx="120" cy="95" r="79" fill="#fff6da" stroke="#dca969" stroke-width="3"/>
+    <circle cx="120" cy="95" r="71" fill="#dbf3ef" stroke="#eecc91" stroke-width="2"/>${cells(points)}`;
+}
+function fishEgg(stage) {
+  const developed=stage==='eye'||stage==='eye-form';
+  const dark=stage==='eye';
   const drops = developed ? [[134,126,12]] :
     [[96,129,10],[116,136,6],[119,119,9],[140,133,11],[131,109,4],[150,114,5],[84,112,5]];
   return `${fishColors()}
@@ -226,11 +246,13 @@ function fishEgg(developed) {
         <path d="M96 74Q119 72 118 101Q120 112 121 119M117 97Q143 85 155 104"
           fill="none" stroke="#df8c63" stroke-width="1.8"/>
         <circle cx="76" cy="80" r="17" fill="#fff9dc" stroke="#a97c3e"/>
-        ${eye(75,80,13)}
-        ${dots([[81,53,2.2],[91,48,2.4],[105,42,2],[99,52,1.6],[64,64,1.5],[139,48,1.5],[162,60,2],[175,87,1.8],[175,113,1.5]], '#855431')}
+        ${dark?eye(75,80,13):'<circle cx="76" cy="80" r="9" fill="#ebc889"/>'}
+        ${dark && dots([[81,53,2.2],[91,48,2.4],[105,42,2],[99,52,1.6],[64,64,1.5],[139,48,1.5],[162,60,2],[175,87,1.8],[175,113,1.5]], '#855431') || ''}
       ` : `
-        <path d="M85 49Q104 22 131 31Q146 33 158 51Q118 36 85 49"
-          stroke="#d3a561" stroke-width="2" fill="#ffefbc"/>
+        ${stage==='two'?cells([[108,39,12],[132,39,12]]):
+          stage==='many'?cells([[90,43,7],[103,39,7],[116,37,7],[129,37,7],[142,40,7],[153,47,7],[110,29,6],[123,28,6],[136,30,6]]):
+          stage==='body'?'<path d="M65 76Q61 61 79 49Q124 9 170 53Q186 71 186 96Q171 62 140 56Q110 50 90 75Q76 90 65 76Z" stroke="#ad7141" fill="url(#@skin)"/>':
+          '<path d="M85 49Q104 22 131 31Q146 33 158 51Q118 36 85 49" stroke="#d3a561" stroke-width="2" fill="#ffefbc"/>'}
         <path d="M76 82Q83 62 104 58" stroke="#fff9d9" stroke-width="6" fill="none"/>
         ${dots([[78,94,3],[112,57,2.2],[160,74,3],[95,91,2],[137,80,2.2],[147,95,3]], '#fff4bf')}
       `}
@@ -263,11 +285,11 @@ function fry() {
 
 // Diagram of the shared connection described on p.130. Each cord starts on
 // the placental disc and ends at the underside of the species-specific body.
-function inWomb(id){
+function inWomb(id,small=false){
   const subjects={
     mouse:[115,104,`
-      <path d="M87 126C126 167 186 130 160 96Q155 89 151 95" fill="none" stroke="#ce8278" stroke-width="6"/>
-      <path d="M87 126C126 167 186 130 160 96" fill="none" stroke="#ffcfad" stroke-width="3"/>
+      <path d="M87 126C116 161 180 150 173 120Q172 115 165 119" fill="none" stroke="#626778" stroke-width="6"/>
+      <path d="M87 126C116 161 180 150 173 120Q172 115 165 119" fill="none" stroke="#c4c6ce" stroke-width="3"/>
       <path d="M86 83C53 95 72 146 105 132Q124 126 114 103L118 82Z"/>
       <path d="M96 55C62 52 62 101 98 98Q121 99 138 83L126 72Q118 53 96 55Z"/>
       <path d="M99 92C91 79 78 90 82 99Q88 108 97 99" fill="#f4a18f"/>
@@ -289,6 +311,8 @@ function inWomb(id){
       <path d="M91 121Q103 111 127 113Q140 117 126 128L112 137Q107 143 101 137Q100 131 110 129L116 124Q105 131 95 131"/>`]
   };
   const [x,y,body]=subjects[id];
+  const [fx,fy]= {mouse:[166,128],beluga:[96,104],orangutan:[117,109]}[id];
+  const focus=small?`<circle cx="${x+(fx-x)*.74}" cy="${y+(fy-y)*.74}" r="${id==='orangutan'?23:17}" fill="none" stroke="#09665c" stroke-width="3" stroke-dasharray="5 4"/>`:'';
   const cord=`M171 60C193 102 153 79 151 106Q150 118 ${x} ${y}`;
   return `<defs>
       ${gradient('fluid','#fffdf4','#d1eee7','#9ad6d0')}
@@ -300,21 +324,25 @@ function inWomb(id){
     <path d="M66 62Q76 42 96 37" stroke="white" stroke-width="4" fill="none"/>
     <path d="M127 22Q169 22 189 70Q188 81 172 74Q149 57 134 54Q114 47 127 22" fill="#e9837f" stroke="#b65a55" stroke-width="2"/>
     <path d="M171 63Q158 43 135 32M154 44L138 44M164 53L161 39M169 60L177 57" fill="none" stroke="#ffd0ac" stroke-width="3"/>
-    <g stroke="#a75e50" stroke-width="2.2" fill="url(#@skin)">${body}</g>
+    <g stroke="#a75e50" stroke-width="2.2" fill="url(#@skin)" transform="translate(${x} ${y}) scale(${small ? .74 : 1}) translate(-${x} -${y})">${body}</g>
     <g fill="none"><path d="${cord}" stroke="#b95e60" stroke-width="8"/>
       <path d="${cord}" stroke="#ffcca9" stroke-width="5"/>
       <path d="${cord}" stroke="#fff0c7" stroke-width="3" stroke-dasharray="3 6"/>
-    </g>`;
+    </g>${focus}`;
 }
 
 // Unique paint-server IDs allow several illustrated buttons on the same page.
 let instance = 0;
 export function animalArt(id) {
-  const draw = {medaka, mouse, beluga, orangutan, 'medaka-egg': () => fishEgg(false),
-    'medaka-eye': () => fishEgg(true), 'medaka-fry': fry,
+  const draw = {medaka, mouse, beluga, orangutan, two:()=>dividingEgg('two'),many:()=>dividingEgg('many'),hollow:()=>dividingEgg('hollow'),
+    ...Object.fromEntries(['egg','two','many','body','eye-form','eye'].map(stage=>['medaka-'+stage,()=>fishEgg(stage)])),
+    'mouse-shape':()=>inWomb('mouse',true),'beluga-shape':()=>inWomb('beluga',true),
+    'orangutan-shape':()=>inWomb('orangutan',true), 'medaka-fry': fry,
     'mouse-womb':()=>inWomb('mouse'), 'beluga-womb':()=>inWomb('beluga'),
     'orangutan-womb':()=>inWomb('orangutan')};
   if (!Object.hasOwn(draw, id)) return '';
   const prefix = 'animal-' + (++instance) + '-';
-  return `<g stroke-linecap="round" stroke-linejoin="round">${draw[id]().replaceAll('@', prefix)}</g>`;
+  const art=draw[id]();
+  const paint=art.includes('#@blast')?`<defs>${gradient('blast','#fff9e7','#ffcca1','#f39e79')}</defs>`:'';
+  return `<g stroke-linecap="round" stroke-linejoin="round">${(paint+art).replaceAll('@',prefix)}</g>`;
 }

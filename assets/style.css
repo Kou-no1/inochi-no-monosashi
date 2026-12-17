@@ -357,6 +357,7 @@ body:has(dialog[open]){overflow:hidden}
   .compareHead{min-height:48px}
 }
 .choices button:hover,.topics button:hover:not([aria-pressed=true]),.finding:hover:not(.done){background:#e1f4eb}
+.pairFact,.insight{text-wrap:balance}
 .insight{border-radius:16px;background:#fffcf3e6}
 @media(max-width:385px){.finding>svg{width:21px;height:21px}}
 
@@ -455,24 +456,43 @@ body:has(dialog[open]){overflow:hidden}
   .shelf{gap:6px}
 }
 
-/* The animal track represents three scenes, independent of elapsed weeks. */
+/* The animal track represents seven scenes, independent of elapsed weeks. */
 .stageControl{position:relative;width:100%;height:48px;flex:none}
-#animalSide .stageControl{height:86px}
+#animalSide .stageControl{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:4px}
+#animalSide .stageTrack{position:relative;height:48px;min-width:0}
+.stageControl button{width:48px;height:48px;background:#d8eee5;color:#135e54;border:1px solid #a8d6c8;font:700 32px/1 sans-serif}
+.stageControl button:disabled{color:#859590;background:#eff3f1;border-color:#d7e3df}
+.stepCount{display:none}
+@media(max-width:600px) and (min-height:501px){
+  #animalSide .stageControl{height:98px;row-gap:2px}
+  #animalSide .stageTrack{grid-area:1/1/2/-1}
+  .stepCount{display:block;font-size:14px;color:#87400b;font-weight:800}
+  #animalMode{gap:5px}
+  .pairCard{padding-block:4px}
+  .insight{min-height:3.6em;line-height:1.8;align-content:center}
+  #animalSide .stageControl{margin-bottom:4px}
+  @media(max-height:760px){
+    #animalMode{gap:3px;padding-block:0}
+    .choices svg{height:38px}
+    .pairArt{height:min(30vw,15svh)}
+  }
+}
 #animalSide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;appearance:none}
-#animalSide input::-webkit-slider-thumb{appearance:none;width:33.333%;height:48px;scale:1}
-#animalSide input::-moz-range-thumb{width:33.333%;height:48px;border:0}
-#animalSide .stageControl:has(:focus-visible){outline:3px solid #7256bb;border-radius:10px}
-.stageDots{display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(10px,3vw,12px);line-height:1.55;white-space:pre-line}
-.stageDots::before{content:"";position:absolute;top:12px;inset-inline:16.666%;border-top:3px dotted #ad8456}
+#animalSide input::-webkit-slider-thumb{appearance:none;width:calc(100% / 7);height:48px;scale:1}
+#animalSide input::-moz-range-thumb{width:calc(100% / 7);height:48px;border:0}
+#animalSide .stageTrack:has(:focus-visible){outline:3px solid #7256bb;border-radius:10px}
+.stageDots{display:grid;grid-template-columns:repeat(7,1fr);font-size:14px;line-height:1.4}
+#animalSide .phaseLabel{word-break:keep-all;overflow-wrap:anywhere}
+.stageDots::before{content:"";position:absolute;top:12px;inset-inline:calc(50% / 7);border-top:3px dotted #ad8456}
 .stageDots>span{position:relative}
 .stageDots>span::before{content:"";display:block;margin:5px auto 7px;width:12px;height:12px;border:2px solid #a57030;background:white;border-radius:50%}
-.stageDots>.current{color:#87400b;font-weight:900}
+.stageDots>.current{color:#87400b;font-weight:900;text-decoration:underline;text-underline-offset:2px}
 .stageDots>.current::before{background:#b85810;border-color:white;box-shadow:0 0 0 3px #d87b2a;scale:1.1}
 .independent{background:#fffdf5ed;align-self:center;border-radius:16px;padding-inline:14px;text-align:center;line-height:2;font-size:clamp(14px,3.7vw,18px);color:var(--green)}
 @media(min-width:721px){
   .stageDots{white-space:normal;font-size:clamp(11px,1.45vw,14px)}
   #animalMode{gap:6px;padding-block:4px}
-  #animalSide .stageControl{height:64px}
+  #animalSide .stageControl{height:64px;align-items:start}
 }
 
 /* Short landscape windows: keep the illustration and time control in view.

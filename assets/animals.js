@@ -4,29 +4,41 @@ import { frameAt } from './time-scale.js';
 import { icon } from './art.js';
 
 const topics = [['place','育つ場所'],['food','養分'],['navel','おへそ']];
-// Drawing, selected caption, and short label for each point.
+// Each number is an observation, not an age or a fraction of gestation.
 const fishPhases = [
-  ['medaka-egg','たまごの中に 養分','たまごの\n中に\n養分'],
-  ['medaka-eye','目が はっきり','目が\nはっきり'],
-  ['medaka-fry','たまごから かえる','たまご\nから\nかえる']
+  ['medaka-egg','たまごの中に 養分'],
+  ['medaka-two','上の 細胞が ふたつに'],
+  ['medaka-many','上の 細胞が ふえる'],
+  ['medaka-body','体の形が 見える'],
+  ['medaka-eye-form','目の形が 見える'],
+  ['medaka-eye','目が 黒くなる'],
+  ['medaka-fry','たまごから かえる']
 ];
-// The sliders index stages independently. No animal ages are inferred.
+const features={mouse:'しっぽに 注目',beluga:'ひれに 注目',orangutan:'手や 足に 注目'};
 export function animalStages(id){
   return id==='medaka'?fishPhases:[
-    ['cell','受精卵','受精卵'],
-    [id+'-womb','子宮の中で 育つ','子宮の中'],
-    [id,'生まれた あと','生まれた\nあと']
+    ['cell','受精卵'],
+    ['two','細胞が ふたつに'],
+    ['many','細胞が ふえる'],
+    ['hollow','中に すきまが できる'],
+    [id+'-shape',features[id]],
+    [id+'-womb','子宮の中で 大きくなる'],
+    [id,'生まれた あと']
   ];
 }
-const fishConclusions = {
-  place:'人は 子宮で、メダカは たまごの中で 育つよ。',
-  food:'メダカは、たまごの中の 養分を 使うよ。',
-  navel:'人のおへそは、へそのおが ついていた あとだよ。'
-};
-const mammalConclusions = {
-  place:'どちらも、母親の 子宮で 育つよ。',
-  food:'どちらも、へそのおを 通して 養分を もらうよ。'
-};
+const afterBirth={place:'母親の 子宮で 育った',food:'生まれる前は へそのおを 通して'};
+const afterHatching={place:'たまごから かえった',food:'おなかの ふくろの 養分'};
+function conclusion(topic,id,born,finished){
+  if(id==='medaka'){
+    if(topic==='navel')return '人のおへそは、へそのおが ついていた あとだよ。';
+    if(topic==='food')return finished?'かえった あとは、おなかの ふくろの 養分を 使うよ。':'メダカは、たまごの中の 養分を 使うよ。';
+    return '人は 子宮で 育'+(born?'った':'つ')+'。メダカは 卵から かえ'+(finished?'った':'る')+'よ。';
+  }
+  if(topic==='navel')return 'おへそは、へそのおが ついていた あとだよ。';
+  if(topic==='food')return born&&finished?'どちらも、へそのおで 養分を もらったよ。':'生まれる前は、へそのおで 養分を もらうよ。';
+  if(id==='beluga'&&!born&&!finished)return '水の中で くらすイルカも、子宮で 育つよ。';
+  return born&&finished?'どちらも、母親の 子宮で 育ったよ。':'どちらも、生まれる前は 母親の 子宮で 育つよ。';
+}
 const human={name:'人',place:'母親の 子宮',food:'へそのおを 通して 母親から',navel:'おへそが ある'};
 function otherDrawing(id){
   if(id==='cell')return `<svg viewBox="-30 -10 260 260" aria-hidden="true">${cellArt().replaceAll('ov-','animal-ov-')}</svg>`;
@@ -43,8 +55,12 @@ function side(key){
    <h3></h3><div class="pairArt"></div>
    <div class="phaseLabel"></div>
    <div class="stageControl">
-     <input type="range" min="0" step="1">
-     ${key==='animal'?'<div class="stageDots" aria-hidden="true"><span></span><span></span><span></span></div>':''}
+     ${key==='animal'?'<button class="stepBack" aria-label="前の場面">‹</button>':''}
+     <div class="stageTrack">
+       <input type="range" min="0" step="1">
+       ${key==='animal'?`<div class="stageDots" aria-hidden="true">${fishPhases.map((_,i)=>'<span>'+(i+1)+'</span>').join('')}</div>`:''}
+     </div>
+     ${key==='animal'?'<span class="stepCount" aria-hidden="true"></span><button class="stepNext" aria-label="次の場面">›</button>':''}
    </div>
    <p class="pace"></p><div class="pairFact"></div>
   </div>`;
@@ -72,19 +88,25 @@ export function animalMode(root,animals,stops,label,say,exit){
     const card=q('#'+side+'Side');
     card.querySelector('.pairArt').innerHTML=image;
     const range=card.querySelector('input');
-    range.setAttribute('aria-valuetext',title);
+    range.setAttribute('aria-valuetext',side==='animal'?(Number(range.value)+1)+'場面目、'+title:title);
     label(card.querySelector('.phaseLabel'),title);
     card.querySelector('.pace').hidden=!time;
     label(card.querySelector('.pace'),time);
     const subject=side==='human'?human:animal;
     range.setAttribute('aria-label',subject.name+'の育ち');
     label(card.querySelector('h3'),subject.name);
-    const beforeBirth=side==='human'?stops[humanStep].id!=='birth':animal.id!=='medaka' && range.value!==range.max;
-    label(card.querySelector('.pairFact'),topic==='navel' && beforeBirth
-      ?'生まれた あとに おへそが 見えるよ':subject[topic]);
+    const finished=range.value===range.max;
+    let fact=subject[topic];
+    const mammal=side==='human'||animal.id!=='medaka';
+    if(finished)fact=(mammal?afterBirth:afterHatching)[topic]??fact;
+    else if(mammal && topic==='navel')fact='生まれた あとに おへそが 見えるよ';
+    else if(mammal && (side==='human'?humanStep===0:+range.value<4)){
+      if(topic==='place')fact='このあと 子宮で 育つ';
+      if(topic==='food')fact='このあと へそのおで 養分を もらう';
+    }
+    label(card.querySelector('.pairFact'),fact);
   }
   function paint(what='topic'){
-    const fish=animal.id==='medaka';
     const stage=stops[humanStep];
     const f=frameAt(stops,[],stage.week);
     const last=frameAt(stops,[],stops.at(-1).week);
@@ -93,22 +115,22 @@ export function animalMode(root,animals,stops,label,say,exit){
     const step=positions.get(animal.id)??0;
     a.max=phases.length-1;
     a.value=step;
+    q('.stepBack').disabled=step===0;
+    q('.stepNext').disabled=step===phases.length-1;
+    q('.stepCount').textContent=(step+1)+' / '+phases.length;
     q('.stageDots').querySelectorAll('span').forEach((mark,i)=>{
       mark.classList.toggle('current',step===i);
-      label(mark,phases[i][2]);
+      mark.setAttribute('aria-label',phases[i][1]);
     });
     const [drawing,caption]=phases[step];
     const duration=last.weekText?'生まれるまで '+last.weekText:'';
     showStage('human',humanDrawing(stage.id,f.figureHeight),humanCaption,duration);
     showStage('animal',otherDrawing(drawing),caption);
-    const note=fish?fishConclusions[topic]:
-      topic==='navel'?'おへそは、へそのおが ついていた あとだよ。':
-      topic==='place' && animal.id==='beluga'?animal.note:
-      mammalConclusions[topic]||animal.note;
+    const note=conclusion(topic,animal.id,stage.id==='birth',a.value===a.max);
     label(q('.insight'),note);
     root.querySelectorAll('.choices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===animal.id));
     root.querySelectorAll('.topics button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.topic===topic));
-    say(what==='human'?'人。'+humanCaption:what==='animal'?animal.name+'。'+caption:
+    say(what==='human'?'人。'+humanCaption:what==='animal'?animal.name+'。'+a.getAttribute('aria-valuetext'):
       ['人と'+animal.name,topics.find(x=>x[0]===topic)[1],note,duration].filter(Boolean).join('。'));
   }
   for(const row of animals){
@@ -127,6 +149,8 @@ export function animalMode(root,animals,stops,label,say,exit){
   }
   h.oninput=()=>{humanStep=Number(h.value);paint('human')};
   a.oninput=()=>{positions.set(animal.id,Number(a.value));paint('animal')};
+  q('.stepBack').onclick=()=>{a.stepDown();a.oninput()};
+  q('.stepNext').onclick=()=>{a.stepUp();a.oninput()};
   q('#returnPlay').onclick=exit;
   return (week,forceFish)=>{
     if(forceFish)animal=animals[0];

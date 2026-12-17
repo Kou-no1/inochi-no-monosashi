@@ -31,6 +31,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const params = new URLSearchParams(location.search);
 const state = openState(()=>localStorage);
 const reading = {
+  '卵':'たまご','注目':'ちゅうもく','場面目':'ばめんめ','細胞':'さいぼう','上':'うえ','黒':'くろ',
   '左':'ひだり','右':'みぎ','活発':'かっぱつ','後':'ご','外':'そと','力':'ちから','胎児':'たいじ','成長':'せいちょう','図鑑':'ずかん','受精':'じゅせい','母親':'ははおや','血液':'けつえき','身長':'しんちょう','液体':'えきたい','目':'め','教科書':'きょうかしょ','戻':'もど','守':'まも','渡':'わた','届':'とど','動':'うご','流':'なが','体':'からだ',
   '動物':'どうぶつ','場所':'ばしょ','生':'う','使':'つか','水':'みず','例':'れい','形':'かたち','顔':'かお','人':'ひと','受精卵':'じゅせいらん', '心臓':'しんぞう','養分':'ようぶん','子宮':'しきゅう',
   '羊水':'ようすい','母親':'ははおや','児':'じ','週間':'しゅうかん','週':'しゅう','手':'て','足':'あし',
@@ -56,7 +57,7 @@ function label(node,text) {
     return `<ruby${narrow}>${term}<rt aria-hidden="true">${kana}</rt></ruby>`;
   });
   // Spaces in captions and the discovery dialog mark safe wrap opportunities even without auto-phrase.
-  const markup=node.matches('.caption,#naming')
+  const markup=node.matches('.caption,#naming,.pairFact')
     ?safe.split(' ').map(part=>`<span class="term">${annotate(part)}</span>`).join('<wbr>')
     :annotate(safe);
   node.innerHTML=node.matches('button,.phaseLabel')?`<span>${markup}</span>`:markup;
