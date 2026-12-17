@@ -4,18 +4,26 @@ import { frameAt } from './time-scale.js';
 import { icon } from './art.js';
 
 const topics = [['place','育つ場所'],['food','養分'],['navel','おへそ']];
-// Drawing, selected caption, and short label for each point.
+// Each number is an observation, not an age or a fraction of gestation.
 const fishPhases = [
-  ['medaka-egg','たまごの中に 養分','たまごの\n中に\n養分'],
-  ['medaka-eye','目が はっきり','目が\nはっきり'],
-  ['medaka-fry','たまごから かえる','たまご\nから\nかえる']
+  ['medaka-egg','たまごの中に 養分'],
+  ['medaka-two','上の 細胞が ふたつに'],
+  ['medaka-many','上の 細胞が ふえる'],
+  ['medaka-body','体の形が 見える'],
+  ['medaka-eye-form','目の形が 見える'],
+  ['medaka-eye','目が 黒くなる'],
+  ['medaka-fry','たまごから かえる']
 ];
-// The sliders index stages independently. No animal ages are inferred.
+const features={mouse:'しっぽが 見える',beluga:'ひれが 見える',orangutan:'手や 足が 見える'};
 export function animalStages(id){
   return id==='medaka'?fishPhases:[
-    ['cell','受精卵','受精卵'],
-    [id+'-womb','子宮の中で 育つ','子宮の中'],
-    [id,'生まれた あと','生まれた\nあと']
+    ['cell','受精卵'],
+    ['two','細胞が ふたつに'],
+    ['many','細胞が ふえる'],
+    ['hollow','中に すきまが できる'],
+    [id+'-shape',features[id]],
+    [id+'-womb','子宮の中で 大きくなる'],
+    [id,'生まれた あと']
   ];
 }
 const fishConclusions = {
@@ -44,7 +52,7 @@ function side(key){
    <div class="phaseLabel"></div>
    <div class="stageControl">
      <input type="range" min="0" step="1">
-     ${key==='animal'?'<div class="stageDots" aria-hidden="true"><span></span><span></span><span></span></div>':''}
+     ${key==='animal'?`<div class="stageDots" aria-hidden="true">${fishPhases.map((_,i)=>'<span>'+(i+1)+'</span>').join('')}</div>`:''}
    </div>
    <p class="pace"></p><div class="pairFact"></div>
   </div>`;
@@ -72,7 +80,7 @@ export function animalMode(root,animals,stops,label,say,exit){
     const card=q('#'+side+'Side');
     card.querySelector('.pairArt').innerHTML=image;
     const range=card.querySelector('input');
-    range.setAttribute('aria-valuetext',title);
+    range.setAttribute('aria-valuetext',side==='animal'?(Number(range.value)+1)+'場面目、'+title:title);
     label(card.querySelector('.phaseLabel'),title);
     card.querySelector('.pace').hidden=!time;
     label(card.querySelector('.pace'),time);
@@ -80,8 +88,14 @@ export function animalMode(root,animals,stops,label,say,exit){
     range.setAttribute('aria-label',subject.name+'の育ち');
     label(card.querySelector('h3'),subject.name);
     const beforeBirth=side==='human'?stops[humanStep].id!=='birth':animal.id!=='medaka' && range.value!==range.max;
-    label(card.querySelector('.pairFact'),topic==='navel' && beforeBirth
-      ?'生まれた あとに おへそが 見えるよ':subject[topic]);
+    let fact=subject[topic];
+    const mammal=side==='human'||animal.id!=='medaka';
+    if(topic==='navel' && beforeBirth)fact='生まれた あとに おへそが 見えるよ';
+    if(mammal && (side==='human'?humanStep===0:+range.value<4)){
+      if(topic==='place')fact='このあと 子宮で 育つ';
+      if(topic==='food')fact='このあと へそのおで 養分を もらう';
+    }
+    label(card.querySelector('.pairFact'),fact);
   }
   function paint(what='topic'){
     const fish=animal.id==='medaka';
@@ -95,7 +109,7 @@ export function animalMode(root,animals,stops,label,say,exit){
     a.value=step;
     q('.stageDots').querySelectorAll('span').forEach((mark,i)=>{
       mark.classList.toggle('current',step===i);
-      label(mark,phases[i][2]);
+      mark.setAttribute('aria-label',phases[i][1]);
     });
     const [drawing,caption]=phases[step];
     const duration=last.weekText?'生まれるまで '+last.weekText:'';

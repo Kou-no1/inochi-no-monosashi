@@ -126,7 +126,7 @@ async function checkView(browser,base,width,height){
   assert.doesNotMatch(await value(p,'#animalSide'),/[0-9０-９]+(日|週)/);
   await p.locator('#humanSide input').press('Home');
   await p.locator('#humanSide input').press('ArrowRight');
-  await p.locator('#animalSide input').press('ArrowRight');
+  for(let i=0;i<5;i++)await p.locator('#animalSide input').press('ArrowRight');
   await p.locator('#animalSide input').blur();
   assert.match(await p.locator('#animalSide .phaseLabel').getAttribute('aria-label'),/目が/);
   assert.match(await p.locator('#humanSide .phaseLabel').getAttribute('aria-label'),/約4週/);
@@ -138,9 +138,9 @@ async function checkView(browser,base,width,height){
     if(animal!=='medaka'){
       await click('[data-topic="place"]');
       await p.locator('#animalSide input').press('Home');
-      await p.locator('#animalSide input').press('ArrowRight');
+      for(let i=0;i<5;i++)await p.locator('#animalSide input').press('ArrowRight');
       await p.locator('#animalSide input').blur();
-      assert.equal(await p.locator('#animalSide input').getAttribute('aria-valuetext'),'子宮の中で 育つ');
+      assert.equal(await p.locator('#animalSide input').getAttribute('aria-valuetext'),'6場面目、子宮の中で 大きくなる');
       assert.doesNotMatch(await value(p,'#animalSide'),/[0-9０-９]+(日|週)/);
       await screenshot(p,'growth-'+animal);
     }
@@ -324,17 +324,17 @@ async function checkMeters(browser,base){
       for(const button of document.querySelectorAll('.choices button')){
         button.click();
         if(a.getAttribute('aria-label')!==button.querySelector('span').textContent+'の育ち')return 'wrong name';
-        if(+h.max!==7||+a.max!==2||!h.offsetHeight||!a.offsetHeight)return 'missing meter';
+        if(+h.max!==7||+a.max!==6||!h.offsetHeight||!a.offsetHeight)return 'missing meter';
         const labels=new Set(),pictures=new Set();
         for(let i=0;i<=7;i++){
           set(h,i);
-          set(a,i%3);
+          set(a,i%7);
           labels.add(a.getAttribute('aria-valuetext'));
           pictures.add(document.querySelector('#animalSide .pairArt svg').innerHTML.replaceAll(/animal-\d+-/g,''));
-          if(+h.value!==i||+a.value!==i%3)return 'linked sliders';
+          if(+h.value!==i||+a.value!==i%7)return 'linked sliders';
           ys.add(h.getBoundingClientRect().top);ys.add(a.getBoundingClientRect().top);
         }
-        if(labels.size!==3||pictures.size!==3)return 'missing stage';
+        if(labels.size!==7||pictures.size!==7)return 'missing stage';
         set(a,button.dataset.id==='mouse'?2:0);
       }
       document.querySelector('[data-id="mouse"]').click();
@@ -624,7 +624,8 @@ async function checkUpdates(browser,base){
     await update('11',[6,6,5]);
     await update('12',[7,7,6]);
     await update('13',[8,8,7]);
-    console.log('v6 → simulated v7–v12 → v13: one reload per tab per update, no waiting worker');
+    await update('14',[9,9,8]);
+    console.log('v6 → simulated v7–v13 → v14: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -709,22 +710,26 @@ async function checkReadingAndScenes(browser,base){
     const a=p.locator('#animalSide input'),h=p.locator('#humanSide input');
     await tap('[data-id="mouse"]');
     await a.tap();
-    assert.equal(await a.inputValue(),'1');
+    assert.equal(await a.inputValue(),'3');
     assert.equal(await h.inputValue(),'4');
     await capture('compare');
     assert.equal(await p.locator('.independent').getAttribute('aria-label'),'左と右は べつべつに うごくよ');
     await tap('[data-topic="navel"]');
     await h.press('Home');
-    for(const [id,last] of [['mouse',1],['medaka',2],['beluga',0],['orangutan',2]]){
+    for(const [id,last] of [['mouse',5],['medaka',6],['beluga',0],['orangutan',4]]){
       await tap('[data-id="'+id+'"]');
       const names=await p.locator('.stageDots span').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label').replaceAll('\n','')));
-      assert.deepEqual(names,id==='medaka'?['たまごの中に養分','目がはっきり','たまごからかえる']:['受精卵','子宮の中','生まれたあと']);
+      assert.equal(new Set(names).size,7);
+      assert.equal(names[6],id==='medaka'?'たまごから かえる':'生まれた あと');
       const box=await a.boundingBox();
-      for(const i of [0,1,2,last]){
-        await p.touchscreen.tap(box.x+box.width*(i+.5)/3,box.y+14);
+      for(const i of [0,1,2,3,4,5,6,last]){
+        await p.touchscreen.tap(box.x+box.width*(i+.5)/7,box.y+14);
         assert.equal(await a.inputValue(),String(i));
         assert.equal(await h.inputValue(),'0');
-        if(i===0){
+        assert.equal(await a.getAttribute('aria-valuetext'),(i+1)+'場面目、'+names[i]);
+        assert.equal(await p.locator('#animalSide .phaseLabel').getAttribute('aria-label'),names[i]);
+        assert.equal(await p.locator('.stageDots .current').textContent(),String(i+1));
+        if(i<6){
           for(const side of ['human','animal']){
             const fact=await p.locator('#'+side+'Side .pairFact').getAttribute('aria-label');
             assert.doesNotMatch(fact,/おへそが\s*ある/);
@@ -734,7 +739,7 @@ async function checkReadingAndScenes(browser,base){
       }
     }
     await h.press('End');
-    for(const [id,pos] of Object.entries({mouse:1,medaka:2,beluga:0,orangutan:2})){
+    for(const [id,pos] of Object.entries({mouse:5,medaka:6,beluga:0,orangutan:4})){
       await tap('[data-id="'+id+'"]');
       assert.equal(await a.inputValue(),String(pos));
       assert.equal(await h.inputValue(),'7');
@@ -839,7 +844,7 @@ async function checkLandscape(browser,base){
     assert.equal(await human.inputValue(),'4');
     for(const id of ['mouse','medaka','beluga','orangutan']){
       await p.locator('[data-id="'+id+'"]').tap();
-      for(const i of [1,2,0]){
+      for(const i of [1,2,3,4,5,6,0]){
         const dot=await p.locator('.stageDots>span').nth(i).boundingBox();
         await p.touchscreen.tap(dot.x+dot.width/2,dot.y+13);
         assert.equal(await animal.inputValue(),String(i));

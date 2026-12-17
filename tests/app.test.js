@@ -63,7 +63,7 @@ test('どの時点でも静止画で学べて、養分と戻る粒は逆方向',
     if(f.lengthMM===null)assert.doesNotMatch(html,/id="ruler"/);
   }
 });
-test('動物4種とメダカの成長3場面を用意し、児童の発言を期間に使わない',()=>{
+test('動物4種とメダカの成長7場面を用意し、児童の発言を期間に使わない',()=>{
   assert.deepEqual(animals.map(p=>p.id),['medaka','mouse','beluga','orangutan']);
   for(const p of animals){
     assert.ok(p.source && p.checked===true);
@@ -73,12 +73,15 @@ test('動物4種とメダカの成長3場面を用意し、児童の発言を期
   assert.doesNotMatch(read('assets/animals.js'), /exampleWeeks|かえるまで|週間/);
   for(const phase of ['egg','eye','fry'])assert.ok(animalArt('medaka-'+phase));
 });
-test('哺乳類の3場面を動物別に描き、未照合の期間や重さを追加しない',()=>{
-  for(const {id} of animals.slice(1)){
+test('動物の7場面を動物別に描き、未照合の期間や重さを追加しない',()=>{
+  for(const {id} of animals){
     const phases=animalStages(id);
-    assert.deepEqual(phases.map(([drawing])=>drawing),['cell',id+'-womb',id]);
+    assert.equal(phases.length,7);
+    assert.equal(new Set(phases.map(([,title])=>title)).size,7);
+    for(const [key] of phases)if(key!=='cell')assert.ok(animalArt(key),key);
+    if(id!=='medaka')assert.deepEqual(phases.map(([drawing])=>drawing),['cell','two','many','hollow',id+'-shape',id+'-womb',id]);
     assert.doesNotMatch(phases.map(([,label])=>label).join(''),/[0-9０-９]/);
-    assert.match(animalArt(id+'-womb'),/radialGradient/);
+    if(id!=='medaka')assert.match(animalArt(id+'-womb'),/radialGradient/);
   }
 });
 test('図鑑はイラストのみ。実写のボタンや準備中の枠を置かない',()=>{
