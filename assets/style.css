@@ -390,8 +390,8 @@ body:has(dialog[open]){overflow:hidden}
 #cardPanel .specimenArt{width:100%;height:min(32svh,290px)}
 #cardPanel .caption{width:100%;font-size:clamp(14px,4.2vw,17px);line-height:2.18;text-align:center;word-break:auto-phrase;text-wrap:balance}
 #naming .term,#cardPanel .caption .term{display:inline-block}
-:is(#atlas,#cardPanel) ruby{ruby-align:center;ruby-overhang:auto}
-:is(#atlas,#cardPanel) .longReading rt{font-size:.4em}
+:is(#atlas,#cardPanel,#animalSide .phaseLabel) ruby{ruby-align:center;ruby-overhang:auto}
+:is(#atlas,#cardPanel,#animalSide .phaseLabel) .longReading rt{font-size:.4em}
 .measurements{font-size:20px}
 .transport{display:grid;gap:6px;width:100%;font-size:14px;line-height:1.85}
 .transport p{border-radius:14px;padding:5px;text-wrap:balance}
@@ -469,7 +469,7 @@ body:has(dialog[open]){overflow:hidden}
   .stepCount{display:block;font-size:14px;color:#87400b;font-weight:800}
   #animalMode{gap:5px}
   .pairCard{padding-block:4px}
-  .insight{min-height:3.6em;line-height:1.8;align-content:center}
+  .insight{min-height:4em;line-height:1.8;align-content:center}
   #animalSide .stageControl{margin-bottom:4px}
   @media(max-height:760px){
     #animalMode{gap:3px;padding-block:0}
