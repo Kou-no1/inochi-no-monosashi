@@ -627,7 +627,8 @@ async function checkUpdates(browser,base){
     await update('14',[9,9,8]);
     await update('15',[10,10,9]);
     await update('16',[11,11,10]);
-    console.log('v6 → simulated v7–v15 → v16: one reload per tab per update, no waiting worker');
+    await update('17',[12,12,11]);
+    console.log('v6 → simulated v7–v16 → v17: one reload per tab per update, no waiting worker');
   }finally{
     release='';
     await context.close();
@@ -1033,6 +1034,7 @@ async function main(){
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
   try{
     console.log('Chromium',browser.version());
+    await require("./tablet.cjs")(browser,base);
     await checkAnimalSteps(browser,base);
     await checkDesktopLenses(browser,base);
     await checkDesktopScene(browser,base);
